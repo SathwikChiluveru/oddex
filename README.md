@@ -5,3 +5,9 @@ Both sites are Next.js applications with simulated data. No token, wallet connec
 Install Node.js 20.9 or newer. In each application directory, run `npm install` followed by `npm run dev`. Run MARCO on port 3000 and Oddex on port 3001. The MARCO site links to Oddex at `http://localhost:3001` by default and supports `NEXT_PUBLIC_ODDEX_URL` for other deployments.
 
 Run the economic checks from the repository root with `node --test packages/economics/index.test.mjs`. See `docs/economics.md` and `docs/launch-boundaries.md` for limitations and remaining design decisions.
+
+## Current implementation status
+
+Phantom wallet connection is available in both sites. The network is not verified or switched by the apps, and all balances, exchanges and bets remain simulated. No token or program has been deployed. The wallet integration has not been tested with a browser extension.
+
+`programs/marco_exchange` contains an experimental Anchor program with a placeholder program ID. It has not been compiled or exercised against a validator. Do not deploy it or use it with funds. The market design is documented in `programs/oddex_markets`.
