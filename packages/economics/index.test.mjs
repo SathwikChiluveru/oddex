@@ -35,3 +35,57 @@ test('cumulative payouts conserve escrow and are deterministic', () => {
   }
   assert.throws(() => allocatePayouts([0n], 3n));
 });
+
+// Fixed seed makes failures reproducible without an external test dependency.
+function randomGenerator(seed) {
+  return limit => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed % limit;
+  };
+}
+
+test('mixed trades and transfers preserve full reserve backing', () => {
+  const rand = randomGenerator(0x830927);
+  const wallets = Array(12).fill(0n);
+  const supply = 1_000_000_000_000n;
+  let reserve = 0n;
+  let vault = supply;
+  for (let step = 0; step < 10000; step++) {
+    const i = rand(wallets.length);
+    const op = rand(3);
+    if (op === 0) {
+      const lamports = BigInt(rand(100000));
+      const units = buyMarco(lamports);
+      if (units <= vault) { wallets[i] += units; vault -= units; reserve += lamports; }
+    } else if (op === 1) {
+      const units = (wallets[i] / 10n) * 10n;
+      const redemption = units === 0n ? 0n : BigInt(rand(Number(units / 10n + 1n))) * 10n;
+      wallets[i] -= redemption; vault += redemption; reserve -= redeemMarco(redemption);
+    } else {
+      const j = (i + 1 + rand(wallets.length - 1)) % wallets.length;
+      const units = wallets[i] === 0n ? 0n : BigInt(rand(Number(wallets[i] + 1n)));
+      wallets[i] -= units; wallets[j] += units;
+    }
+    const outstanding = wallets.reduce((a, b) => a + b, 0n);
+    assert.equal(vault + outstanding, supply);
+    assert.equal(reserve * 10n, outstanding);
+    assert.ok(reserveSufficient(reserve, outstanding));
+  }
+});
+
+test('randomized winning allocations conserve every unit', () => {
+  const rand = randomGenerator(0x145213);
+  for (let iteration = 0; iteration < 5000; iteration++) {
+    const stakes = Array.from({ length: 1 + rand(20) }, () => BigInt(rand(10000)));
+    const winningPool = stakes.reduce((a, b) => a + b, 0n);
+    if (!winningPool) continue;
+    const total = winningPool + BigInt(rand(100000));
+    const payouts = allocatePayouts(stakes, total);
+    assert.equal(payouts.reduce((a, b) => a + b, 0n), total);
+    payouts.forEach((value, i) => {
+      assert.ok(value >= stakes[i]);
+      assert.ok(value >= stakes[i] * total / winningPool);
+      assert.ok(value <= (stakes[i] * total + winningPool - 1n) / winningPool);
+    });
+  }
+});
