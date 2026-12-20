@@ -1,6 +1,6 @@
 ﻿# Oddex market program specification
 
-This directory does not contain a deployable Solana program. The market contract remains to be implemented and reviewed. No funds should be sent to an address based on this specification.
+This directory contains an unverified Anchor draft that creates a market, records judge acceptance, and opens the draft. It does not accept or custody funds. The program ID is a placeholder, and the code has not been compiled or tested. Betting, adjudication, escrow, claims, and refunds remain to be implemented and reviewed. Do not deploy this draft or send funds to it.
 
 ## State and escrow
 
@@ -19,3 +19,4 @@ Independent floor rounding leaves dust. Choose and document a fair deterministic
 ## Required verification
 
 Test unauthorized signer and account substitution attempts, wrong mint and vault accounts, arithmetic limits, deadlines at exact boundaries, double voting and claiming, each timeout, ties, invalid outcomes, failed transfers, concurrent bets, and conservation of all escrowed units. Run Anchor integration tests on a local validator and obtain independent security review before using real funds.
+
