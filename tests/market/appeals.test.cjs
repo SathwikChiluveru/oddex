@@ -1,4 +1,4 @@
-﻿const assert = require('node:assert/strict');
+const assert = require('node:assert/strict');
 const anchor = require('@coral-xyz/anchor');
 const spl = require('@solana/spl-token');
 const {Keypair, PublicKey} = require('@solana/web3.js');
@@ -64,11 +64,12 @@ describe('Oddex appeals and timeout refunds', function () {
     for (const judge of f.judges.slice(0, 2)) {
       await program.methods.vote(1).accounts({market: f.market, judge: judge.publicKey}).signers([judge]).rpc();
     }
-    await waitUntil(f.voteEnd);
+    await waitUntil(f.voteEnd + 2);
     await program.methods.propose().accounts({market: f.market}).rpc();
     await program.methods.challenge().accounts({market: f.market, position: f.position, participant: payer.publicKey}).rpc();
     await assert.rejects(() => program.methods.finalize().accounts({market: f.market}).rpc());
     let state = await program.account.market.fetch(f.market);
+    assert.ok(state.challengeClosesAt.toNumber() >= f.challengeEnd + 2, "delayed proposal must extend challenge window");
     await waitUntil(state.challengeClosesAt.toNumber());
     for (const judge of f.judges.slice(3, 5)) {
       await program.methods.appealVote(2).accounts({market: f.market, judge: judge.publicKey}).signers([judge]).rpc();
