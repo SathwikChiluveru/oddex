@@ -31,3 +31,12 @@ test('creates an account-directed invitation using the signed-in token', async (
   assert.equal(seen.headers.Authorization, 'Bearer user');
   assert.deepEqual(JSON.parse(seen.body), {group_id:'group-id', invited_user_id:'friend-id', invited_by:'owner-id', expires_at:'2027-01-01T00:00:00Z'});
 });
+test('creates off-chain metadata with group and user identifiers', async () => {
+  let seen;
+  const client = createGroupClient({url: 'https://example.test', anonKey: 'key', accessToken: 'user', fetchImpl: async (url, options) => {
+    seen = {url: String(url), ...options}; return {ok: true, status: 201, json: async () => []};
+  }});
+  await client.createMarketMetadata('group-id', 'user-id', 'Question?', 'Rules');
+  assert.equal(seen.url, 'https://example.test/rest/v1/market_metadata');
+  assert.deepEqual(JSON.parse(seen.body), {group_id:'group-id', creator_id:'user-id', question:'Question?', rules:'Rules'});
+});
