@@ -95,11 +95,7 @@ pub mod oddex_markets {
             let stake = position.stakes[i];
             let claimed_stake = market.winning_stake_claimed.checked_add(stake).ok_or(MarketError::Overflow)?;
             require!(claimed_stake <= market.pools[i], MarketError::Overflow);
-            let payout = if stake > 0 && claimed_stake == market.pools[i] {
-                total.checked_sub(market.winnings_paid).ok_or(MarketError::Overflow)?
-            } else {
-                calculate_payout(stake, total, market.pools[i]).ok_or(MarketError::Overflow)?
-            };
+            let payout = calculate_claim(stake, total, market.pools[i], market.winning_stake_claimed, market.winnings_paid).ok_or(MarketError::Overflow)?;
             market.winning_stake_claimed = claimed_stake;
             market.winnings_paid = market.winnings_paid.checked_add(payout).ok_or(MarketError::Overflow)?;
             payout
@@ -187,6 +183,16 @@ fn calculate_payout(stake: u64, total: u64, winning: u64) -> Option<u64> {
     u64::try_from((stake as u128).checked_mul(total as u128)? / winning as u128).ok()
 }
 
+fn calculate_claim(stake: u64, total: u64, winning: u64, claimed: u64, paid: u64) -> Option<u64> {
+    let new_claimed = claimed.checked_add(stake)?;
+    if new_claimed > winning || paid > total { return None; }
+    if stake > 0 && new_claimed == winning {
+        total.checked_sub(paid)
+    } else {
+        calculate_payout(stake, total, winning)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -198,6 +204,16 @@ mod tests {
         assert_eq!(resolve_result([1, 2, 3], [200, 100]), 3);
         assert_eq!(resolve_result([1, 1, 0], [200, 0]), 3);
         assert_eq!(resolve_result([3, 3, 1], [200, 100]), 3);
+    }
+
+    #[test]
+    fn last_winner_receives_remainder_without_overpaying() {
+        assert_eq!(calculate_claim(1, 10, 3, 0, 0), Some(3));
+        assert_eq!(calculate_claim(1, 10, 3, 1, 3), Some(3));
+        assert_eq!(calculate_claim(1, 10, 3, 2, 6), Some(4));
+        assert_eq!(calculate_claim(0, 10, 3, 3, 10), Some(0));
+        assert_eq!(calculate_claim(2, 10, 3, 2, 6), None);
+        assert_eq!(calculate_claim(1, 10, 3, 2, 11), None);
     }
 
     #[test]
