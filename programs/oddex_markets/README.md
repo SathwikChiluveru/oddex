@@ -8,13 +8,13 @@ Each market needs immutable creator, token mint, question digest, close, voting-
 
 ## Lifecycle
 
-A draft opens only after three distinct judges accept. Bets require an open market, current chain time strictly before close, a positive amount and a participant who is not a judge. Terms and judges are immutable once opened. After close, judges each cast one immutable YES, NO or INVALID vote. Two identical votes yield a proposed outcome. If voting times out without a majority, the market is refundable. A preselected appeal panel votes if a participant challenges the proposed result during the fixed challenge window. If no proposal is submitted in that window, finalization refunds the market.
+A draft opens only after all three initial judges and three distinct appeal judges accept. Bets require an open market, current chain time strictly before close, a positive amount and a participant who is not a judge. Terms and judges are immutable once opened. After close, judges each cast one immutable YES, NO or INVALID vote. Two identical votes yield a proposed outcome. If voting times out without a majority, the market is refundable. A preselected appeal panel votes if a participant challenges the proposed result during the fixed challenge window. If no proposal is submitted in that window, finalization refunds the market.
 
-Finalization is permissionless after the applicable deadline. INVALID, no consensus, an empty winning side, or a one-sided market makes every position refundable. Otherwise each winner may claim floor(stake * total / winning pool), using checked wide integer arithmetic. Claims are permissionless only when the destination is constrained to the position owner; each position must be marked claimed atomically. Refunds return both stakes. Losers cannot claim a payout.
+Finalization is permissionless after the applicable deadline. INVALID, no consensus, an empty winning side, or a one-sided market makes every position refundable. Otherwise winners claim a proportional share using checked wide integer arithmetic. The last winning position receives the remaining units. Claims are permissionless only when the destination is constrained to the position owner; each position must be marked claimed atomically. Refunds return both stakes. Losers cannot claim a payout.
 
 ## Open decisions
 
-Independent floor rounding leaves dust. Choose and document a fair deterministic distribution and implement it before deployment. Specify appeal deadlines, panel acceptance, conflicts of interest, timestamp boundaries, account rent recovery, destination creation costs, and incentives for permissionless transactions. On-chain wallet identities cannot prevent judge collusion or one person controlling multiple wallets. Deadlines do not execute transactions by themselves.
+Assess whether giving the rounding remainder to the final winner is acceptable. Review appeal deadlines, panel acceptance, conflicts of interest, timestamp boundaries, account rent recovery, destination creation costs, and incentives for permissionless transactions. On-chain wallet identities cannot prevent judge collusion or one person controlling multiple wallets. Deadlines do not execute transactions by themselves.
 
 ## Required verification
 
