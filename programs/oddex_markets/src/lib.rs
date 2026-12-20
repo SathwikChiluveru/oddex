@@ -1,42 +1,36 @@
-﻿use anchor_lang::prelude::*;
+ï»¿use anchor_lang::prelude::*;
+use anchor_spl::token::{self, Mint, Token, TokenAccount, Transfer};
 
-// Placeholder only. Generate and configure a dedicated program key before deployment.
-declare_id!("11111111111111111111111111111111");
+declare_id!("11111111111111111111111111111111"); // placeholder, never deploy
 
 #[program]
 pub mod oddex_markets {
     use super::*;
 
-    /// Creates an inert draft. This prototype does not accept or custody funds.
-    pub fn create_draft(
-        ctx: Context<CreateDraft>,
-        question_hash: [u8; 32],
-        judges: [Pubkey; 3],
-        betting_closes_at: i64,
-        voting_closes_at: i64,
-    ) -> Result<()> {
+    pub fn create_draft(ctx: Context<CreateDraft>, question_hash: [u8; 32], judges: [Pubkey; 3], betting_closes_at: i64, voting_closes_at: i64, max_stake: u64) -> Result<()> {
         let now = Clock::get()?.unix_timestamp;
         require!(betting_closes_at > now && voting_closes_at > betting_closes_at, MarketError::InvalidDeadlines);
-        require!(judges.iter().all(|judge| *judge != Pubkey::default()), MarketError::InvalidJudges);
+        require!(max_stake > 0, MarketError::InvalidAmount);
+        require!(judges.iter().all(|key| *key != Pubkey::default()), MarketError::InvalidJudges);
         require!(judges[0] != judges[1] && judges[0] != judges[2] && judges[1] != judges[2], MarketError::InvalidJudges);
         let market = &mut ctx.accounts.market;
         market.creator = ctx.accounts.creator.key();
+        market.mint = ctx.accounts.mint.key();
+        market.vault = ctx.accounts.vault.key();
+        market.vault_bump = ctx.bumps.vault_authority;
         market.question_hash = question_hash;
         market.judges = judges;
-        market.accepted = [false; 3];
         market.betting_closes_at = betting_closes_at;
         market.voting_closes_at = voting_closes_at;
-        market.open = false;
+        market.max_stake = max_stake;
         Ok(())
     }
 
-    /// Judges accept individually before the market can open.
     pub fn accept_judge(ctx: Context<AcceptJudge>) -> Result<()> {
         let market = &mut ctx.accounts.market;
         require!(!market.open, MarketError::AlreadyOpen);
         require!(Clock::get()?.unix_timestamp < market.betting_closes_at, MarketError::DeadlinePassed);
-        let judge = ctx.accounts.judge.key();
-        let index = market.judges.iter().position(|key| *key == judge).ok_or(MarketError::NotJudge)?;
+        let index = market.judges.iter().position(|key| *key == ctx.accounts.judge.key()).ok_or(MarketError::NotJudge)?;
         require!(!market.accepted[index], MarketError::AlreadyAccepted);
         market.accepted[index] = true;
         Ok(())
@@ -50,60 +44,124 @@ pub mod oddex_markets {
         market.open = true;
         Ok(())
     }
+
+    pub fn place_bet(ctx: Context<PlaceBet>, outcome: u8, amount: u64) -> Result<()> {
+        require!(outcome < 2 && amount > 0, MarketError::InvalidAmount);
+        let market = &mut ctx.accounts.market;
+        require!(market.open && Clock::get()?.unix_timestamp < market.betting_closes_at, MarketError::BettingClosed);
+        require!(!market.judges.contains(&ctx.accounts.bettor.key()), MarketError::JudgeCannotBet);
+        let position = &mut ctx.accounts.position;
+        let previous = position.stakes[0].checked_add(position.stakes[1]).ok_or(MarketError::Overflow)?;
+        require!(previous.checked_add(amount).ok_or(MarketError::Overflow)? <= market.max_stake, MarketError::StakeLimit);
+        position.stakes[outcome as usize] = position.stakes[outcome as usize].checked_add(amount).ok_or(MarketError::Overflow)?;
+        market.pools[outcome as usize] = market.pools[outcome as usize].checked_add(amount).ok_or(MarketError::Overflow)?;
+        market.pools[0].checked_add(market.pools[1]).ok_or(MarketError::Overflow)?;
+        token::transfer(CpiContext::new(ctx.accounts.token_program.to_account_info(), Transfer {
+            from: ctx.accounts.source.to_account_info(), to: ctx.accounts.vault.to_account_info(), authority: ctx.accounts.bettor.to_account_info(),
+        }), amount)?;
+        Ok(())
+    }
+
+    // Vote codes: 1 YES, 2 NO, 3 INVALID. A vote is final once submitted.
+    pub fn vote(ctx: Context<AcceptJudge>, choice: u8) -> Result<()> {
+        require!((1..=3).contains(&choice), MarketError::InvalidVote);
+        let market = &mut ctx.accounts.market;
+        let now = Clock::get()?.unix_timestamp;
+        require!(market.open && now >= market.betting_closes_at && now < market.voting_closes_at && market.result == 0, MarketError::VotingClosed);
+        let index = market.judges.iter().position(|key| *key == ctx.accounts.judge.key()).ok_or(MarketError::NotJudge)?;
+        require!(market.votes[index] == 0, MarketError::AlreadyVoted);
+        market.votes[index] = choice;
+        Ok(())
+    }
+
+    // Anyone can finalize after the full vote window. Unresolved and invalid markets refund.
+    pub fn finalize(ctx: Context<Finalize>) -> Result<()> {
+        let market = &mut ctx.accounts.market;
+        require!(market.open && market.result == 0 && Clock::get()?.unix_timestamp >= market.voting_closes_at, MarketError::VotingClosed);
+        let majority = (1..=3).find(|candidate| market.votes.iter().filter(|vote| *vote == candidate).count() >= 2).unwrap_or(3);
+        market.result = if majority == 3 || market.pools[0] == 0 || market.pools[1] == 0 { 3 } else { majority };
+        Ok(())
+    }
+
+    pub fn claim(ctx: Context<Claim>) -> Result<()> {
+        let market = &ctx.accounts.market;
+        let position = &mut ctx.accounts.position;
+        require!(market.result != 0 && !position.claimed, MarketError::NotClaimable);
+        let total = market.pools[0].checked_add(market.pools[1]).ok_or(MarketError::Overflow)?;
+        let amount = if market.result == 3 {
+            position.stakes[0].checked_add(position.stakes[1]).ok_or(MarketError::Overflow)?
+        } else {
+            let i = (market.result - 1) as usize;
+            let value = (position.stakes[i] as u128).checked_mul(total as u128).ok_or(MarketError::Overflow)? / market.pools[i] as u128;
+            u64::try_from(value).map_err(|_| error!(MarketError::Overflow))?
+        };
+        position.claimed = true;
+        let market_key = market.key();
+        let seeds: &[&[u8]] = &[b"vault-authority", market_key.as_ref(), &[market.vault_bump]];
+        token::transfer(CpiContext::new_with_signer(ctx.accounts.token_program.to_account_info(), Transfer {
+            from: ctx.accounts.vault.to_account_info(), to: ctx.accounts.destination.to_account_info(), authority: ctx.accounts.vault_authority.to_account_info(),
+        }, &[seeds]), amount)?;
+        Ok(())
+    }
 }
 
 #[derive(Accounts)]
 pub struct CreateDraft<'info> {
     #[account(init, payer = creator, space = 8 + Market::SPACE)]
     pub market: Account<'info, Market>,
-    #[account(mut)]
-    pub creator: Signer<'info>,
+    #[account(mut)] pub creator: Signer<'info>,
+    pub mint: Account<'info, Mint>,
+    /// CHECK: PDA signs only token transfers from the market vault.
+    #[account(seeds = [b"vault-authority", market.key().as_ref()], bump)]
+    pub vault_authority: UncheckedAccount<'info>,
+    #[account(init, payer = creator, seeds = [b"vault", market.key().as_ref()], bump, token::mint = mint, token::authority = vault_authority)]
+    pub vault: Account<'info, TokenAccount>,
+    pub token_program: Program<'info, Token>,
+    pub system_program: Program<'info, System>,
+    pub rent: Sysvar<'info, Rent>,
+}
+#[derive(Accounts)]
+pub struct AcceptJudge<'info> { #[account(mut)] pub market: Account<'info, Market>, pub judge: Signer<'info> }
+#[derive(Accounts)]
+pub struct OpenMarket<'info> { #[account(mut, has_one = creator)] pub market: Account<'info, Market>, pub creator: Signer<'info> }
+#[derive(Accounts)]
+pub struct Finalize<'info> { #[account(mut)] pub market: Account<'info, Market> }
+#[derive(Accounts)]
+pub struct PlaceBet<'info> {
+    #[account(mut, has_one = vault)] pub market: Account<'info, Market>,
+    #[account(init_if_needed, payer = bettor, space = 8 + 16 + 1, seeds = [b"position", market.key().as_ref(), bettor.key().as_ref()], bump)]
+    pub position: Account<'info, Position>,
+    #[account(mut)] pub bettor: Signer<'info>,
+    #[account(mut, constraint = source.owner == bettor.key(), constraint = source.mint == market.mint)] pub source: Account<'info, TokenAccount>,
+    #[account(mut)] pub vault: Account<'info, TokenAccount>,
+    pub token_program: Program<'info, Token>,
     pub system_program: Program<'info, System>,
 }
-
 #[derive(Accounts)]
-pub struct AcceptJudge<'info> {
-    #[account(mut)]
-    pub market: Account<'info, Market>,
-    pub judge: Signer<'info>,
+pub struct Claim<'info> {
+    #[account(has_one = vault)] pub market: Account<'info, Market>,
+    #[account(mut, seeds = [b"position", market.key().as_ref(), owner.key().as_ref()], bump)] pub position: Account<'info, Position>,
+    /// CHECK: The position PDA and token account owner bind this key to the payout beneficiary.
+    pub owner: UncheckedAccount<'info>,
+    #[account(mut, constraint = destination.owner == owner.key(), constraint = destination.mint == market.mint)] pub destination: Account<'info, TokenAccount>,
+    #[account(mut)] pub vault: Account<'info, TokenAccount>,
+    /// CHECK: PDA is verified against the market and signs the token transfer.
+    #[account(seeds = [b"vault-authority", market.key().as_ref()], bump = market.vault_bump)] pub vault_authority: UncheckedAccount<'info>,
+    pub token_program: Program<'info, Token>,
 }
-
-#[derive(Accounts)]
-pub struct OpenMarket<'info> {
-    #[account(mut, has_one = creator)]
-    pub market: Account<'info, Market>,
-    pub creator: Signer<'info>,
-}
-
+#[account]
+pub struct Position { pub stakes: [u64; 2], pub claimed: bool }
 #[account]
 pub struct Market {
-    pub creator: Pubkey,
-    pub question_hash: [u8; 32],
-    pub judges: [Pubkey; 3],
-    pub accepted: [bool; 3],
-    pub betting_closes_at: i64,
-    pub voting_closes_at: i64,
-    pub open: bool,
+    pub creator: Pubkey, pub mint: Pubkey, pub vault: Pubkey, pub vault_bump: u8,
+    pub question_hash: [u8; 32], pub judges: [Pubkey; 3], pub accepted: [bool; 3], pub votes: [u8; 3],
+    pub betting_closes_at: i64, pub voting_closes_at: i64, pub max_stake: u64,
+    pub pools: [u64; 2], pub open: bool, pub result: u8,
 }
-
-impl Market {
-    pub const SPACE: usize = 32 + 32 + 3 * 32 + 3 + 8 + 8 + 1;
-}
-
+impl Market { pub const SPACE: usize = 32*3 + 1 + 32 + 32*3 + 3 + 3 + 8*3 + 16 + 1 + 1; }
 #[error_code]
 pub enum MarketError {
-    #[msg("Deadlines must be ordered and in the future")]
-    InvalidDeadlines,
-    #[msg("Three distinct nonzero judges are required")]
-    InvalidJudges,
-    #[msg("The market is already open")]
-    AlreadyOpen,
-    #[msg("The betting deadline has passed")]
-    DeadlinePassed,
-    #[msg("Signer is not a selected judge")]
-    NotJudge,
-    #[msg("Judge already accepted")]
-    AlreadyAccepted,
-    #[msg("All judges must accept")]
-    JudgesNotReady,
+    InvalidDeadlines, InvalidAmount, InvalidJudges, AlreadyOpen, DeadlinePassed, NotJudge,
+    AlreadyAccepted, JudgesNotReady, BettingClosed, JudgeCannotBet, Overflow, StakeLimit,
+    InvalidVote, VotingClosed, AlreadyVoted, NotClaimable,
 }

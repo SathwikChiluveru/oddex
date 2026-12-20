@@ -1,6 +1,6 @@
-﻿# Oddex market program specification
+ï»¿# Oddex market program specification
 
-This directory contains an unverified Anchor draft that creates a market, records judge acceptance, and opens the draft. It does not accept or custody funds. The program ID is a placeholder, and the code has not been compiled or tested. Betting, adjudication, escrow, claims, and refunds remain to be implemented and reviewed. Do not deploy this draft or send funds to it.
+This directory contains an unverified Anchor prototype with token escrow, betting, judge votes, timeout refunds, and claims. The program ID is a placeholder, and the code has not been compiled or tested. Appeal, account cleanup, and rounding remainder distribution are not implemented. Do not deploy or send funds to it.
 
 ## State and escrow
 
