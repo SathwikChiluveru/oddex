@@ -1,10 +1,10 @@
-ï»¿# Oddex market program specification
+Ã¯Â»Â¿# Oddex market program specification
 
-This directory contains an unverified Anchor prototype with token escrow, betting, judge votes, timeout refunds, and claims. The program ID is a placeholder, and the code has not been compiled or tested. Appeal, account cleanup, and rounding remainder distribution are not implemented. Do not deploy or send funds to it.
+This directory contains an unverified Anchor prototype with token escrow, betting, judge votes, timeout refunds, and claims. The program ID is a placeholder, and the code has not been compiled or tested. Appeal, group membership enforcement, account cleanup, and rounding remainder distribution are not implemented. Payout rounding leaves stranded units in the vault. Do not deploy or send funds to it.
 
 ## State and escrow
 
-Each market needs immutable creator, token mint, question digest, close and voting deadlines, three accepted judge public keys, and an isolated program-controlled token vault. Store each participant's stake separately by outcome, and maintain checked integer totals. Enforce a maximum stake across both outcomes per participant. Token transfers and state updates must be atomic. Validate every token account's mint and owner and derive vault authority and position addresses from canonical seeds.
+Each market needs immutable creator, token mint, question digest, close, voting-open, and voting-close timestamps, three accepted judge public keys, and an isolated program-controlled token vault. Store each participant's stake separately by outcome, and maintain checked integer totals. Enforce a maximum stake across both outcomes per participant. Token transfers and state updates must be atomic. Validate every token account's mint and owner and derive vault authority and position addresses from canonical seeds.
 
 ## Lifecycle
 

@@ -1,4 +1,4 @@
-ï»¿use anchor_lang::prelude::*;
+ÃƒÂ¯Ã‚Â»Ã‚Â¿use anchor_lang::prelude::*;
 use anchor_spl::token::{self, Mint, Token, TokenAccount, Transfer};
 
 declare_id!("11111111111111111111111111111111"); // placeholder, never deploy
@@ -7,9 +7,9 @@ declare_id!("11111111111111111111111111111111"); // placeholder, never deploy
 pub mod oddex_markets {
     use super::*;
 
-    pub fn create_draft(ctx: Context<CreateDraft>, question_hash: [u8; 32], judges: [Pubkey; 3], betting_closes_at: i64, voting_closes_at: i64, max_stake: u64) -> Result<()> {
+    pub fn create_draft(ctx: Context<CreateDraft>, question_hash: [u8; 32], judges: [Pubkey; 3], betting_closes_at: i64, voting_opens_at: i64, voting_closes_at: i64, max_stake: u64) -> Result<()> {
         let now = Clock::get()?.unix_timestamp;
-        require!(betting_closes_at > now && voting_closes_at > betting_closes_at, MarketError::InvalidDeadlines);
+        require!(betting_closes_at > now && voting_opens_at >= betting_closes_at && voting_closes_at > voting_opens_at, MarketError::InvalidDeadlines);
         require!(max_stake > 0, MarketError::InvalidAmount);
         require!(judges.iter().all(|key| *key != Pubkey::default()), MarketError::InvalidJudges);
         require!(judges[0] != judges[1] && judges[0] != judges[2] && judges[1] != judges[2], MarketError::InvalidJudges);
@@ -21,6 +21,7 @@ pub mod oddex_markets {
         market.question_hash = question_hash;
         market.judges = judges;
         market.betting_closes_at = betting_closes_at;
+        market.voting_opens_at = voting_opens_at;
         market.voting_closes_at = voting_closes_at;
         market.max_stake = max_stake;
         Ok(())
@@ -67,7 +68,7 @@ pub mod oddex_markets {
         require!((1..=3).contains(&choice), MarketError::InvalidVote);
         let market = &mut ctx.accounts.market;
         let now = Clock::get()?.unix_timestamp;
-        require!(market.open && now >= market.betting_closes_at && now < market.voting_closes_at && market.result == 0, MarketError::VotingClosed);
+        require!(market.open && now >= market.voting_opens_at && now < market.voting_closes_at && market.result == 0, MarketError::VotingClosed);
         let index = market.judges.iter().position(|key| *key == ctx.accounts.judge.key()).ok_or(MarketError::NotJudge)?;
         require!(market.votes[index] == 0, MarketError::AlreadyVoted);
         market.votes[index] = choice;
@@ -78,8 +79,7 @@ pub mod oddex_markets {
     pub fn finalize(ctx: Context<Finalize>) -> Result<()> {
         let market = &mut ctx.accounts.market;
         require!(market.open && market.result == 0 && Clock::get()?.unix_timestamp >= market.voting_closes_at, MarketError::VotingClosed);
-        let majority = (1..=3).find(|candidate| market.votes.iter().filter(|vote| *vote == candidate).count() >= 2).unwrap_or(3);
-        market.result = if majority == 3 || market.pools[0] == 0 || market.pools[1] == 0 { 3 } else { majority };
+        market.result = resolve_result(market.votes, market.pools);
         Ok(())
     }
 
@@ -92,8 +92,7 @@ pub mod oddex_markets {
             position.stakes[0].checked_add(position.stakes[1]).ok_or(MarketError::Overflow)?
         } else {
             let i = (market.result - 1) as usize;
-            let value = (position.stakes[i] as u128).checked_mul(total as u128).ok_or(MarketError::Overflow)? / market.pools[i] as u128;
-            u64::try_from(value).map_err(|_| error!(MarketError::Overflow))?
+            calculate_payout(position.stakes[i], total, market.pools[i]).ok_or(MarketError::Overflow)?
         };
         position.claimed = true;
         let market_key = market.key();
@@ -155,13 +154,48 @@ pub struct Position { pub stakes: [u64; 2], pub claimed: bool }
 pub struct Market {
     pub creator: Pubkey, pub mint: Pubkey, pub vault: Pubkey, pub vault_bump: u8,
     pub question_hash: [u8; 32], pub judges: [Pubkey; 3], pub accepted: [bool; 3], pub votes: [u8; 3],
-    pub betting_closes_at: i64, pub voting_closes_at: i64, pub max_stake: u64,
+    pub betting_closes_at: i64, pub voting_opens_at: i64, pub voting_closes_at: i64, pub max_stake: u64,
     pub pools: [u64; 2], pub open: bool, pub result: u8,
 }
-impl Market { pub const SPACE: usize = 32*3 + 1 + 32 + 32*3 + 3 + 3 + 8*3 + 16 + 1 + 1; }
+impl Market { pub const SPACE: usize = 32*3 + 1 + 32 + 32*3 + 3 + 3 + 8*4 + 16 + 1 + 1; }
 #[error_code]
 pub enum MarketError {
     InvalidDeadlines, InvalidAmount, InvalidJudges, AlreadyOpen, DeadlinePassed, NotJudge,
     AlreadyAccepted, JudgesNotReady, BettingClosed, JudgeCannotBet, Overflow, StakeLimit,
     InvalidVote, VotingClosed, AlreadyVoted, NotClaimable,
+}
+
+// Pure functions are shared by the instructions and the arithmetic unit tests.
+fn resolve_result(votes: [u8; 3], pools: [u64; 2]) -> u8 {
+    let majority = (1..=3).find(|candidate| votes.iter().filter(|vote| *vote == candidate).count() >= 2).unwrap_or(3);
+    if majority == 3 || pools[0] == 0 || pools[1] == 0 { 3 } else { majority }
+}
+
+fn calculate_payout(stake: u64, total: u64, winning: u64) -> Option<u64> {
+    if winning == 0 || winning > total || stake > winning { return None; }
+    u64::try_from((stake as u128).checked_mul(total as u128)? / winning as u128).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn voting_requires_a_majority_and_both_pools() {
+        assert_eq!(resolve_result([1, 1, 2], [200, 100]), 1);
+        assert_eq!(resolve_result([1, 2, 2], [200, 100]), 2);
+        assert_eq!(resolve_result([1, 2, 3], [200, 100]), 3);
+        assert_eq!(resolve_result([1, 1, 0], [200, 0]), 3);
+        assert_eq!(resolve_result([3, 3, 1], [200, 100]), 3);
+    }
+
+    #[test]
+    fn payout_is_proportional_and_checked() {
+        assert_eq!(calculate_payout(100, 300, 200), Some(150));
+        assert_eq!(calculate_payout(75, 300, 100), Some(225));
+        assert_eq!(calculate_payout(1, 10, 3), Some(3));
+        assert_eq!(calculate_payout(1, 10, 0), None);
+        assert_eq!(calculate_payout(11, 10, 10), None);
+        assert_eq!(calculate_payout(u64::MAX, u64::MAX, u64::MAX), Some(u64::MAX));
+    }
 }
