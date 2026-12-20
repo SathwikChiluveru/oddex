@@ -1,4 +1,4 @@
-﻿const assert = require('node:assert/strict');
+const assert = require('node:assert/strict');
 const anchor = require('@coral-xyz/anchor');
 const spl = require('@solana/spl-token');
 const {Keypair, PublicKey} = require('@solana/web3.js');
@@ -52,6 +52,9 @@ describe('Oddex market validator lifecycle', function () {
   });
   it('escrows bets, enforces the cap and rejects premature voting', async function () {
     const accounts = {market: market.publicKey, position, bettor: payer.publicKey, source, vault, tokenProgram: spl.TOKEN_PROGRAM_ID};
+    const unrelatedVault = await spl.createAccount(provider.connection, payer, mint, payer.publicKey);
+    await assert.rejects(() => program.methods.placeBet(0, bn(1)).accounts({...accounts, vault: unrelatedVault}).rpc());
+    assert.equal((await spl.getAccount(provider.connection, unrelatedVault)).amount, 0n);
     await program.methods.placeBet(0, bn(40)).accounts(accounts).rpc();
     await program.methods.placeBet(1, bn(30)).accounts(accounts).rpc();
     await assert.rejects(() => program.methods.placeBet(0, bn(31)).accounts(accounts).rpc());
