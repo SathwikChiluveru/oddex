@@ -7,13 +7,18 @@ declare_id!("11111111111111111111111111111111"); // placeholder, never deploy
 pub mod oddex_markets {
     use super::*;
 
-    pub fn create_draft(ctx: Context<CreateDraft>, question_hash: [u8; 32], judges: [Pubkey; 3], betting_closes_at: i64, voting_opens_at: i64, voting_closes_at: i64, max_stake: u64) -> Result<()> {
+    pub fn create_draft(ctx: Context<CreateDraft>, question_hash: [u8; 32], judges: [Pubkey; 3], appeal_judges: [Pubkey; 3], betting_closes_at: i64, voting_opens_at: i64, voting_closes_at: i64, challenge_closes_at: i64, appeal_closes_at: i64, max_stake: u64) -> Result<()> {
         let now = Clock::get()?.unix_timestamp;
-        require!(betting_closes_at > now && voting_opens_at >= betting_closes_at && voting_closes_at > voting_opens_at, MarketError::InvalidDeadlines);
+        require!(betting_closes_at > now && voting_opens_at >= betting_closes_at && voting_closes_at > voting_opens_at && challenge_closes_at > voting_closes_at && appeal_closes_at > challenge_closes_at, MarketError::InvalidDeadlines);
         require!(max_stake > 0, MarketError::InvalidAmount);
         require!(judges.iter().all(|key| *key != Pubkey::default()), MarketError::InvalidJudges);
         require!(judges[0] != judges[1] && judges[0] != judges[2] && judges[1] != judges[2], MarketError::InvalidJudges);
+        require!(appeal_judges.iter().all(|key| *key != Pubkey::default() && !judges.contains(key)), MarketError::InvalidJudges);
+        require!(appeal_judges[0] != appeal_judges[1] && appeal_judges[0] != appeal_judges[2] && appeal_judges[1] != appeal_judges[2], MarketError::InvalidJudges);
         let market = &mut ctx.accounts.market;
+        market.appeal_judges = appeal_judges;
+        market.challenge_closes_at = challenge_closes_at;
+        market.appeal_closes_at = appeal_closes_at;
         market.creator = ctx.accounts.creator.key();
         market.mint = ctx.accounts.mint.key();
         market.vault = ctx.accounts.vault.key();
@@ -37,11 +42,20 @@ pub mod oddex_markets {
         Ok(())
     }
 
+    pub fn accept_appeal_judge(ctx: Context<AcceptJudge>) -> Result<()> {
+        let market = &mut ctx.accounts.market;
+        require!(!market.open && Clock::get()?.unix_timestamp < market.betting_closes_at, MarketError::DeadlinePassed);
+        let index = market.appeal_judges.iter().position(|key| *key == ctx.accounts.judge.key()).ok_or(MarketError::NotJudge)?;
+        require!(!market.appeal_accepted[index], MarketError::AlreadyAccepted);
+        market.appeal_accepted[index] = true;
+        Ok(())
+    }
+
     pub fn open_market(ctx: Context<OpenMarket>) -> Result<()> {
         let market = &mut ctx.accounts.market;
         require!(!market.open, MarketError::AlreadyOpen);
         require!(Clock::get()?.unix_timestamp < market.betting_closes_at, MarketError::DeadlinePassed);
-        require!(market.accepted.iter().all(|accepted| *accepted), MarketError::JudgesNotReady);
+        require!(market.accepted.iter().chain(market.appeal_accepted.iter()).all(|accepted| *accepted), MarketError::JudgesNotReady);
         market.open = true;
         Ok(())
     }
@@ -50,7 +64,7 @@ pub mod oddex_markets {
         require!(outcome < 2 && amount > 0, MarketError::InvalidAmount);
         let market = &mut ctx.accounts.market;
         require!(market.open && Clock::get()?.unix_timestamp < market.betting_closes_at, MarketError::BettingClosed);
-        require!(!market.judges.contains(&ctx.accounts.bettor.key()), MarketError::JudgeCannotBet);
+        require!(!market.judges.contains(&ctx.accounts.bettor.key()) && !market.appeal_judges.contains(&ctx.accounts.bettor.key()), MarketError::JudgeCannotBet);
         let position = &mut ctx.accounts.position;
         let previous = position.stakes[0].checked_add(position.stakes[1]).ok_or(MarketError::Overflow)?;
         require!(previous.checked_add(amount).ok_or(MarketError::Overflow)? <= market.max_stake, MarketError::StakeLimit);
@@ -75,11 +89,48 @@ pub mod oddex_markets {
         Ok(())
     }
 
-    // Anyone can finalize after the full vote window. Unresolved and invalid markets refund.
+    // Proposal is permissionless after the initial voting window.
+    pub fn propose(ctx: Context<Finalize>) -> Result<()> {
+        let market = &mut ctx.accounts.market;
+        let now = Clock::get()?.unix_timestamp;
+        require!(market.open && market.proposed == 0 && now >= market.voting_closes_at && now < market.challenge_closes_at, MarketError::VotingClosed);
+        market.proposed = resolve_result(market.votes, market.pools);
+        Ok(())
+    }
+
+    // A participant may challenge during the fixed window, even if proposal was delayed.
+    pub fn challenge(ctx: Context<Challenge>) -> Result<()> {
+        let market = &mut ctx.accounts.market;
+        let now = Clock::get()?.unix_timestamp;
+        require!(market.proposed != 0 && !market.challenged && now < market.challenge_closes_at, MarketError::ChallengeClosed);
+        require!(ctx.accounts.position.stakes[0] > 0 || ctx.accounts.position.stakes[1] > 0, MarketError::NotParticipant);
+        market.challenged = true;
+        Ok(())
+    }
+
+    pub fn appeal_vote(ctx: Context<AcceptJudge>, choice: u8) -> Result<()> {
+        require!((1..=3).contains(&choice), MarketError::InvalidVote);
+        let market = &mut ctx.accounts.market;
+        let now = Clock::get()?.unix_timestamp;
+        require!(market.challenged && market.result == 0 && now >= market.challenge_closes_at && now < market.appeal_closes_at, MarketError::VotingClosed);
+        let index = market.appeal_judges.iter().position(|key| *key == ctx.accounts.judge.key()).ok_or(MarketError::NotJudge)?;
+        require!(market.appeal_votes[index] == 0, MarketError::AlreadyVoted);
+        market.appeal_votes[index] = choice;
+        Ok(())
+    }
+
     pub fn finalize(ctx: Context<Finalize>) -> Result<()> {
         let market = &mut ctx.accounts.market;
-        require!(market.open && market.result == 0 && Clock::get()?.unix_timestamp >= market.voting_closes_at, MarketError::VotingClosed);
-        market.result = resolve_result(market.votes, market.pools);
+        let now = Clock::get()?.unix_timestamp;
+        require!(market.open && market.result == 0 && now >= market.challenge_closes_at, MarketError::VotingClosed);
+        if market.proposed == 0 {
+            market.result = 3;
+        } else if market.challenged {
+            require!(now >= market.appeal_closes_at, MarketError::VotingClosed);
+            market.result = resolve_result(market.appeal_votes, market.pools);
+        } else {
+            market.result = market.proposed;
+        }
         Ok(())
     }
 
@@ -144,6 +195,12 @@ pub struct PlaceBet<'info> {
     pub system_program: Program<'info, System>,
 }
 #[derive(Accounts)]
+pub struct Challenge<'info> {
+    #[account(mut)] pub market: Account<'info, Market>,
+    #[account(seeds = [b"position", market.key().as_ref(), participant.key().as_ref()], bump)] pub position: Account<'info, Position>,
+    pub participant: Signer<'info>,
+}
+#[derive(Accounts)]
 pub struct Claim<'info> {
     #[account(mut, has_one = vault)] pub market: Account<'info, Market>,
     #[account(mut, seeds = [b"position", market.key().as_ref(), owner.key().as_ref()], bump)] pub position: Account<'info, Position>,
@@ -161,15 +218,16 @@ pub struct Position { pub stakes: [u64; 2], pub claimed: bool }
 pub struct Market {
     pub creator: Pubkey, pub mint: Pubkey, pub vault: Pubkey, pub vault_bump: u8,
     pub question_hash: [u8; 32], pub judges: [Pubkey; 3], pub accepted: [bool; 3], pub votes: [u8; 3],
-    pub betting_closes_at: i64, pub voting_opens_at: i64, pub voting_closes_at: i64, pub max_stake: u64,
-    pub pools: [u64; 2], pub winning_stake_claimed: u64, pub winnings_paid: u64, pub open: bool, pub result: u8,
+    pub appeal_judges: [Pubkey; 3], pub appeal_accepted: [bool; 3], pub appeal_votes: [u8; 3],
+    pub betting_closes_at: i64, pub voting_opens_at: i64, pub voting_closes_at: i64, pub challenge_closes_at: i64, pub appeal_closes_at: i64, pub max_stake: u64,
+    pub pools: [u64; 2], pub winning_stake_claimed: u64, pub winnings_paid: u64, pub open: bool, pub result: u8, pub proposed: u8, pub challenged: bool,
 }
-impl Market { pub const SPACE: usize = 32*3 + 1 + 32 + 32*3 + 3 + 3 + 8*4 + 16 + 16 + 1 + 1; }
+impl Market { pub const SPACE: usize = 32*3 + 1 + 32 + 32*6 + 3*4 + 8*6 + 16 + 16 + 1 + 1 + 1 + 1; }
 #[error_code]
 pub enum MarketError {
     InvalidDeadlines, InvalidAmount, InvalidJudges, AlreadyOpen, DeadlinePassed, NotJudge,
     AlreadyAccepted, JudgesNotReady, BettingClosed, JudgeCannotBet, Overflow, StakeLimit,
-    InvalidVote, VotingClosed, AlreadyVoted, NotClaimable, UnsafeMint,
+    InvalidVote, VotingClosed, AlreadyVoted, NotClaimable, UnsafeMint, ChallengeClosed, NotParticipant,
 }
 
 // Pure functions are shared by the instructions and the arithmetic unit tests.

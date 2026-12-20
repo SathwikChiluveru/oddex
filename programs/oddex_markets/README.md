@@ -1,6 +1,6 @@
 # Oddex market program specification
 
-This directory contains an unverified Anchor prototype with token escrow, betting, judge votes, timeout refunds, and claims. The program ID is a placeholder, and the code has not been compiled or tested. Appeal, group membership enforcement, official MARCO mint pinning, and account cleanup are not implemented. The draft rejects mints with active mint or freeze authorities, but a creator can select any otherwise eligible mint. The last winning position to claim receives the integer rounding remainder, so its payout can depend on claim order. Remainder stays in the vault until all winning positions claim. Do not deploy or send funds to it.
+This directory contains an unverified Anchor prototype with token escrow, betting, judge votes, timeout refunds, and claims. The program ID is a placeholder, and the code has not been compiled or tested. The appeal implementation is untested and requires six independent wallets to accept before opening. Group membership enforcement, official MARCO mint pinning, and account cleanup are not implemented. The draft rejects mints with active mint or freeze authorities, but a creator can select any otherwise eligible mint. The last winning position to claim receives the integer rounding remainder, so its payout can depend on claim order. Remainder stays in the vault until all winning positions claim. Do not deploy or send funds to it.
 
 ## State and escrow
 
@@ -8,7 +8,7 @@ Each market needs immutable creator, token mint, question digest, close, voting-
 
 ## Lifecycle
 
-A draft opens only after three distinct judges accept. Bets require an open market, current chain time strictly before close, a positive amount and a participant who is not a judge. Terms and judges are immutable once opened. After close, judges each cast one immutable YES, NO or INVALID vote. Two identical votes yield a proposed outcome. If voting times out without a majority, the market is refundable. A challenge window and a separately preselected, independent appeal panel need to be defined and implemented before claiming the full planned dispute process.
+A draft opens only after three distinct judges accept. Bets require an open market, current chain time strictly before close, a positive amount and a participant who is not a judge. Terms and judges are immutable once opened. After close, judges each cast one immutable YES, NO or INVALID vote. Two identical votes yield a proposed outcome. If voting times out without a majority, the market is refundable. A preselected appeal panel votes if a participant challenges the proposed result during the fixed challenge window. If no proposal is submitted in that window, finalization refunds the market.
 
 Finalization is permissionless after the applicable deadline. INVALID, no consensus, an empty winning side, or a one-sided market makes every position refundable. Otherwise each winner may claim floor(stake * total / winning pool), using checked wide integer arithmetic. Claims are permissionless only when the destination is constrained to the position owner; each position must be marked claimed atomically. Refunds return both stakes. Losers cannot claim a payout.
 
