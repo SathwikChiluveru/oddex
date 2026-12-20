@@ -1,6 +1,6 @@
 # Oddex market program specification
 
-This directory contains an unverified Anchor prototype with token escrow, betting, judge votes, timeout refunds, and claims. The program ID is a placeholder, and the code has not been compiled or tested. Appeal, group membership enforcement, account cleanup, and rounding remainder distribution are not implemented. Payout rounding leaves stranded units in the vault. Do not deploy or send funds to it.
+This directory contains an unverified Anchor prototype with token escrow, betting, judge votes, timeout refunds, and claims. The program ID is a placeholder, and the code has not been compiled or tested. Appeal, group membership enforcement, and account cleanup are not implemented. The last winning position to claim receives the integer rounding remainder, so its payout can depend on claim order. Remainder stays in the vault until all winning positions claim. Do not deploy or send funds to it.
 
 ## State and escrow
 

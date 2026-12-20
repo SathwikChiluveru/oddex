@@ -84,7 +84,7 @@ pub mod oddex_markets {
     }
 
     pub fn claim(ctx: Context<Claim>) -> Result<()> {
-        let market = &ctx.accounts.market;
+        let market = &mut ctx.accounts.market;
         let position = &mut ctx.accounts.position;
         require!(market.result != 0 && !position.claimed, MarketError::NotClaimable);
         let total = market.pools[0].checked_add(market.pools[1]).ok_or(MarketError::Overflow)?;
@@ -92,7 +92,17 @@ pub mod oddex_markets {
             position.stakes[0].checked_add(position.stakes[1]).ok_or(MarketError::Overflow)?
         } else {
             let i = (market.result - 1) as usize;
-            calculate_payout(position.stakes[i], total, market.pools[i]).ok_or(MarketError::Overflow)?
+            let stake = position.stakes[i];
+            let claimed_stake = market.winning_stake_claimed.checked_add(stake).ok_or(MarketError::Overflow)?;
+            require!(claimed_stake <= market.pools[i], MarketError::Overflow);
+            let payout = if stake > 0 && claimed_stake == market.pools[i] {
+                total.checked_sub(market.winnings_paid).ok_or(MarketError::Overflow)?
+            } else {
+                calculate_payout(stake, total, market.pools[i]).ok_or(MarketError::Overflow)?
+            };
+            market.winning_stake_claimed = claimed_stake;
+            market.winnings_paid = market.winnings_paid.checked_add(payout).ok_or(MarketError::Overflow)?;
+            payout
         };
         position.claimed = true;
         let market_key = market.key();
@@ -138,7 +148,7 @@ pub struct PlaceBet<'info> {
 }
 #[derive(Accounts)]
 pub struct Claim<'info> {
-    #[account(has_one = vault)] pub market: Account<'info, Market>,
+    #[account(mut, has_one = vault)] pub market: Account<'info, Market>,
     #[account(mut, seeds = [b"position", market.key().as_ref(), owner.key().as_ref()], bump)] pub position: Account<'info, Position>,
     /// CHECK: The position PDA and token account owner bind this key to the payout beneficiary.
     pub owner: UncheckedAccount<'info>,
@@ -155,9 +165,9 @@ pub struct Market {
     pub creator: Pubkey, pub mint: Pubkey, pub vault: Pubkey, pub vault_bump: u8,
     pub question_hash: [u8; 32], pub judges: [Pubkey; 3], pub accepted: [bool; 3], pub votes: [u8; 3],
     pub betting_closes_at: i64, pub voting_opens_at: i64, pub voting_closes_at: i64, pub max_stake: u64,
-    pub pools: [u64; 2], pub open: bool, pub result: u8,
+    pub pools: [u64; 2], pub winning_stake_claimed: u64, pub winnings_paid: u64, pub open: bool, pub result: u8,
 }
-impl Market { pub const SPACE: usize = 32*3 + 1 + 32 + 32*3 + 3 + 3 + 8*4 + 16 + 1 + 1; }
+impl Market { pub const SPACE: usize = 32*3 + 1 + 32 + 32*3 + 3 + 3 + 8*4 + 16 + 16 + 1 + 1; }
 #[error_code]
 pub enum MarketError {
     InvalidDeadlines, InvalidAmount, InvalidJudges, AlreadyOpen, DeadlinePassed, NotJudge,
