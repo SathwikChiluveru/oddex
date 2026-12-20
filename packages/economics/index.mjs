@@ -34,3 +34,20 @@ export function shouldRefund(pools, winningIndex) {
   pools.forEach(amount);
   return pools.filter(pool => pool > 0n).length < 2 || pools[winningIndex] === 0n;
 }
+
+// Allocate every smallest unit using cumulative shares in a fixed, canonical
+// position order. Each winner receives floor(end*T/W)-floor(start*T/W).
+// Callers must agree on and persist the order before claims become available.
+export function allocatePayouts(stakes, totalPool) {
+  if (!Array.isArray(stakes) || stakes.length === 0) throw new RangeError('Expected winning positions');
+  amount(totalPool);
+  stakes.forEach(amount);
+  const winningPool = stakes.reduce((sum, stake) => sum + stake, 0n);
+  if (winningPool === 0n || winningPool > totalPool) throw new RangeError('Invalid pool');
+  let prefix = 0n;
+  return stakes.map(stake => {
+    const before = prefix * totalPool / winningPool;
+    prefix += stake;
+    return prefix * totalPool / winningPool - before;
+  });
+}
