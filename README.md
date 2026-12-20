@@ -1,7 +1,7 @@
 ﻿# MARCO and Oddex prototypes
 
-The repository currently contains two simulated interfaces and an economic calculation prototype. No token, wallet connection, exchange, market program, or settlement service has been deployed.
+Both sites are Next.js applications with simulated data. No token, wallet connection, exchange, market program, or settlement service has been deployed.
 
-Open `apps/marco/index.html` to view the MARCO site. To run Oddex, install Node.js, then run `npm install` and `npm run dev` in `apps/oddex`. Both sites use illustrative data and neither handles funds. The link between them depends on how they are hosted and may need configuration.
+Install Node.js 20.9 or newer. In each application directory, run `npm install` followed by `npm run dev`. Run MARCO on port 3000 and Oddex on port 3001. The MARCO site links to Oddex at `http://localhost:3001` by default and supports `NEXT_PUBLIC_ODDEX_URL` for other deployments.
 
-Run the economic checks with `node --test packages/economics/index.test.mjs`. See `docs/economics.md` and `docs/launch-boundaries.md` for limitations and remaining design decisions.
+Run the economic checks from the repository root with `node --test packages/economics/index.test.mjs`. See `docs/economics.md` and `docs/launch-boundaries.md` for limitations and remaining design decisions.
