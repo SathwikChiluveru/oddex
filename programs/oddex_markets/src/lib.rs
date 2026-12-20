@@ -119,6 +119,7 @@ pub struct CreateDraft<'info> {
     #[account(init, payer = creator, space = 8 + Market::SPACE)]
     pub market: Account<'info, Market>,
     #[account(mut)] pub creator: Signer<'info>,
+    #[account(constraint = mint.freeze_authority.is_none() @ MarketError::UnsafeMint, constraint = mint.mint_authority.is_none() @ MarketError::UnsafeMint)]
     pub mint: Account<'info, Mint>,
     /// CHECK: PDA signs only token transfers from the market vault.
     #[account(seeds = [b"vault-authority", market.key().as_ref()], bump)]
@@ -172,7 +173,7 @@ impl Market { pub const SPACE: usize = 32*3 + 1 + 32 + 32*3 + 3 + 3 + 8*4 + 16 +
 pub enum MarketError {
     InvalidDeadlines, InvalidAmount, InvalidJudges, AlreadyOpen, DeadlinePassed, NotJudge,
     AlreadyAccepted, JudgesNotReady, BettingClosed, JudgeCannotBet, Overflow, StakeLimit,
-    InvalidVote, VotingClosed, AlreadyVoted, NotClaimable,
+    InvalidVote, VotingClosed, AlreadyVoted, NotClaimable, UnsafeMint,
 }
 
 // Pure functions are shared by the instructions and the arithmetic unit tests.
