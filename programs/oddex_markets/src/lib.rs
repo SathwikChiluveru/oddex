@@ -94,6 +94,10 @@ pub mod oddex_markets {
         let market = &mut ctx.accounts.market;
         let now = Clock::get()?.unix_timestamp;
         require!(market.open && market.proposed == 0 && now >= market.voting_closes_at && now < market.challenge_closes_at, MarketError::VotingClosed);
+        let challenge_duration = market.challenge_closes_at.checked_sub(market.voting_closes_at).ok_or(MarketError::Overflow)?;
+        let appeal_duration = market.appeal_closes_at.checked_sub(market.challenge_closes_at).ok_or(MarketError::Overflow)?;
+        market.challenge_closes_at = now.checked_add(challenge_duration).ok_or(MarketError::Overflow)?;
+        market.appeal_closes_at = market.challenge_closes_at.checked_add(appeal_duration).ok_or(MarketError::Overflow)?;
         market.proposed = resolve_result(market.votes, market.pools);
         Ok(())
     }
