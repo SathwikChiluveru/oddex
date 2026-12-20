@@ -1,0 +1,9 @@
+﻿# Exchange local-validator scaffold
+
+This program is experimental. It has not been compiled or tested against a validator. Its declared program address is a placeholder and must not be used for deposits. The market program currently has its own placeholder and is not configured for deployment here.
+
+Install Rust, Solana CLI, Anchor 0.31.1 and a compatible Node.js toolchain. Configure a local Solana wallet and fund it with local validator SOL. Install the test dependencies with `npm install --prefix tests/exchange`. Run `anchor keys sync` after building to replace the exchange placeholder with the public key of the locally generated program keypair, and inspect the resulting address changes. Run `anchor build`, then `anchor test` with the local validator available. The smoke test creates and locks a test mint, initializes the vault, buys, and redeems. This scaffold has not been executed in the current environment. Exact tool compatibility and commands need verification there. Never reuse local keys for production.
+
+Before deployment add validator tests for unauthorized accounts, incorrect mint and token accounts, initialization replay, revoked authorities, insufficient supply, overflow, zero and non-divisible redemptions, reserve rent, transfers to the vault, individual token burns, concurrent trades, and failed transactions. Review program ownership, account constraints, arithmetic, signer seeds, and upgrade authority independently.
+
+Direct transfers into the vault do not change the outstanding counter. Burning an issued token does not reduce outstanding or release its backing, so the reserve can permanently exceed redeemable liabilities. A holder of fewer than ten base units cannot redeem them alone because one lamport corresponds to ten base units. Transfers may consolidate dust. Neither locked backing nor dust has an administrative recovery path in this scaffold. Any recovery policy changes the trust model and needs design and review.
