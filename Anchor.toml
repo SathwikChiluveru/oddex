@@ -11,3 +11,9 @@ wallet = "~/.config/solana/id.json"
 
 [scripts]
 test = "node tests/exchange/node_modules/mocha/bin/mocha.js --timeout 100000 tests/exchange/*.test.cjs"
+
+[test.validator]
+url = "https://api.mainnet-beta.solana.com"
+
+[[test.validator.clone]]
+address = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
