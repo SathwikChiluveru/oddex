@@ -48,6 +48,7 @@ jobs:
         run: |
           sed -i '/marco_exchange =/a oddex_markets = "11111111111111111111111111111111"' Anchor.toml
           sed -i 's|tests/exchange/\*.test.cjs|tests/exchange/*.test.cjs \&\& node tests/market/node_modules/mocha/bin/mocha.js --timeout 180000 tests/market/*.test.cjs|' Anchor.toml
+          python tests/fixtures/fetch_spl_token.py
           anchor keys sync
           anchor build
           anchor test --skip-build
@@ -61,4 +62,5 @@ jobs:
             .anchor/test-ledger/test-ledger-log.txt
             .anchor/test-ledger/validator.log
           if-no-files-found: ignore
+
 

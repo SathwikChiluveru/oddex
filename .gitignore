@@ -5,3 +5,4 @@ dist/
 .next/
 target/
 .env.local
+tests/fixtures/spl_token.so

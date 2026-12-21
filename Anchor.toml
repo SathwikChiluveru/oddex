@@ -1,4 +1,4 @@
-[features]
+﻿[features]
 resolution = true
 skip-lint = false
 
@@ -15,8 +15,7 @@ test = "node tests/exchange/node_modules/mocha/bin/mocha.js --timeout 100000 tes
 [test]
 startup_wait = 60000
 
-[test.validator]
-url = "https://api.mainnet-beta.solana.com"
-
-[[test.validator.clone]]
+[[test.genesis]]
 address = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+program = "tests/fixtures/spl_token.so"
+
