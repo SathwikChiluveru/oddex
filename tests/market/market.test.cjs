@@ -66,10 +66,16 @@ describe('Oddex market validator lifecycle', function () {
     for (const judge of judges.slice(0,2)) await program.methods.vote(1).accounts({market: market.publicKey, judge: judge.publicKey}).signers([judge]).rpc();
     await assert.rejects(() => program.methods.vote(1).accounts({market: market.publicKey, judge: judges[0].publicKey}).signers([judges[0]]).rpc());
     await waitUntil(voteEnd);
-    await program.methods.propose().accounts({market: market.publicKey}).rpc();
+    const { processMarkets } = await import('../../apps/worker/worker.mjs');
+    const workerErrors = [];
+    const log = { info() {}, error: message => workerErrors.push(message) };
+    await processMarkets({ program, now: BigInt(await chainTime()), allowedMarkets: [market.publicKey], log });
+    assert.deepEqual(workerErrors, []);
     const proposed = await program.account.market.fetch(market.publicKey);
     await waitUntil(proposed.challengeClosesAt.toNumber());
-    await program.methods.finalize().accounts({market: market.publicKey}).rpc();
+    await processMarkets({ program, now: BigInt(await chainTime()), allowedMarkets: [market.publicKey], log });
+    assert.deepEqual(workerErrors, []);
+    assert.notEqual((await program.account.market.fetch(market.publicKey)).result, 0);
     const stranger = Keypair.generate();
     const wrongDestination = await spl.createAccount(provider.connection, payer, mint, stranger.publicKey, Keypair.generate());
     const accounts = {market: market.publicKey, position, owner: payer.publicKey, destination: source, vault, vaultAuthority, tokenProgram: spl.TOKEN_PROGRAM_ID};
