@@ -1,4 +1,4 @@
-﻿import { test } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -13,6 +13,6 @@ test('live anonymous access cannot read groups or execute invitation RPCs', { sk
     const response = await fetch(new URL(`/rest/v1/rpc/${functionName}`, url), {
       method: 'POST', headers, body: JSON.stringify({ invitation_id: '00000000-0000-0000-0000-000000000000' }),
     });
-    assert.equal(response.ok, false, `${functionName} should reject anonymous execution`);
+    assert.ok([401, 403].includes(response.status), `${functionName} must reject anonymous execution with an authorization error`);
   }
 });
