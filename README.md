@@ -12,3 +12,5 @@ Phantom wallet connection is available in both sites. The network is not verifie
 
 `programs/marco_exchange` contains an experimental Anchor program with a placeholder program ID. It has not been compiled or exercised against a validator. Do not deploy it or use it with funds. The market design is documented in `programs/oddex_markets`.
 
+
+`apps/oddex/lib/market-client.mjs` is an experimental devnet Anchor adapter for fetching, betting, judging, challenging, finalizing and claiming. It requires a connected wallet, trusted IDL, verified program and mint addresses, and checks the devnet genesis hash and market vault before submitting transactions. It is not connected to the UI and has not been tested against a deployed program. The existing simulated interface does not use it. Run its isolated tests with `node --test apps/oddex/lib/market-client.test.mjs`.
