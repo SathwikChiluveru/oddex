@@ -14,3 +14,5 @@ Phantom wallet connection is available in both sites. The network is not verifie
 
 
 `apps/oddex/lib/market-client.mjs` is an experimental devnet Anchor adapter for fetching, betting, judging, challenging, finalizing and claiming. It requires a connected wallet, trusted IDL, verified program and mint addresses, and checks the devnet genesis hash and market vault before submitting transactions. It is not connected to the UI and has not been tested against a deployed program. The existing simulated interface does not use it. Run its isolated tests with `node --test apps/oddex/lib/market-client.test.mjs`.
+
+The optional MARCO devnet exchange panel requires `NEXT_PUBLIC_MARCO_PROGRAM_ID` and `NEXT_PUBLIC_MARCO_MINT`, plus optional `NEXT_PUBLIC_SOLANA_RPC_URL`. It rejects non-devnet genesis and undeployed or placeholder program IDs. No address is configured by default. Wallet signatures send actual devnet transactions, so configure only independently verified test deployments. The older calculator remains simulated. The panel has not been tested against a deployed program or wallet extension.
