@@ -1,0 +1,1 @@
+﻿{"name":"oddex-settlement-worker","private":true,"type":"module","scripts":{"start":"node index.mjs","test":"node --test worker.test.mjs"},"dependencies":{"@coral-xyz/anchor":"0.31.1","@solana/web3.js":"^1.98.0"}}
