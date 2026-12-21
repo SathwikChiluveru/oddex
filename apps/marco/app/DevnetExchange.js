@@ -1,11 +1,11 @@
-﻿'use client';
+'use client';
 import {useState} from 'react';
 import {Connection,PublicKey,SystemProgram,Transaction,TransactionInstruction,clusterApiUrl} from '@solana/web3.js';
 import {TOKEN_PROGRAM_ID,associatedAddress,createAssociatedAccount,parseUnits} from '../lib/exchange.mjs';
 import {Buffer} from 'buffer';
 const programText=process.env.NEXT_PUBLIC_MARCO_PROGRAM_ID, mintText=process.env.NEXT_PUBLIC_MARCO_MINT;
 const rpc=process.env.NEXT_PUBLIC_SOLANA_RPC_URL || clusterApiUrl('devnet');
-const DEVNET_GENESIS='EtWTRABZaYq6iMfeYKouRu166VU2xqa1';
+const DEVNET_GENESIS='EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
 export default function DevnetExchange(){
  const [side,setSide]=useState('buy'),[amount,setAmount]=useState(''),[message,setMessage]=useState(''),[balance,setBalance]=useState(null),[busy,setBusy]=useState(false);
  async function run(trade){setBusy(true);setMessage('');try{
