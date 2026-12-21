@@ -1,4 +1,4 @@
-﻿[features]
+[features]
 resolution = true
 skip-lint = false
 
@@ -11,6 +11,9 @@ wallet = "~/.config/solana/id.json"
 
 [scripts]
 test = "node tests/exchange/node_modules/mocha/bin/mocha.js --timeout 100000 tests/exchange/*.test.cjs"
+
+[test]
+startup_wait = 60000
 
 [test.validator]
 url = "https://api.mainnet-beta.solana.com"
