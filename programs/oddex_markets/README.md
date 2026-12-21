@@ -1,6 +1,6 @@
-# Oddex market program specification
+﻿# Oddex market program specification
 
-This directory contains an unverified Anchor prototype with token escrow, betting, judge votes, timeout refunds, and claims. The program ID is a placeholder, and the code has not been compiled or tested. The appeal implementation is untested and requires six independent wallets to accept before opening. Group membership enforcement, official MARCO mint pinning, and account cleanup are not implemented. The draft rejects mints with active mint or freeze authorities, but a creator can select any otherwise eligible mint. The last winning position to claim receives the integer rounding remainder, so its payout can depend on claim order. Remainder stays in the vault until all winning positions claim. Do not deploy or send funds to it.
+This directory contains an unverified Anchor prototype with token escrow, betting, judge votes, timeout refunds, and claims. The program ID is a placeholder. The program compiles and the local-validator suite passed on Linux at commit 32d4549. This limited test coverage does not establish safety or readiness for deployment. The appeal implementation requires further testing and requires six independent wallets to accept before opening. Group membership enforcement, official MARCO mint pinning, and account cleanup are not implemented. The draft rejects mints with active mint or freeze authorities, but a creator can select any otherwise eligible mint. The last winning position to claim receives the integer rounding remainder, so its payout can depend on claim order. Remainder stays in the vault until all winning positions claim. Do not deploy or send funds to it.
 
 ## State and escrow
 
@@ -19,4 +19,5 @@ Assess whether giving the rounding remainder to the final winner is acceptable. 
 ## Required verification
 
 Test unauthorized signer and account substitution attempts, wrong mint and vault accounts, arithmetic limits, deadlines at exact boundaries, double voting and claiming, each timeout, ties, invalid outcomes, failed transfers, concurrent bets, and conservation of all escrowed units. Run Anchor integration tests on a local validator and obtain independent security review before using real funds.
+
 
