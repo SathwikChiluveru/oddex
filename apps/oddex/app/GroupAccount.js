@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { createGroupClient } from '../lib/groups.mjs';
@@ -17,6 +17,19 @@ export default function GroupAccount() {
     const {data} = client.auth.onAuthStateChange((_event, next) => { setSession(next); if (!next) { setGroups([]); setInvitations([]); setMetadata([]); setMarketGroup(''); } });
     return () => { active = false; data.subscription.unsubscribe(); };
   }, [client]);
+  // Supabase sessions belong to the wallet that signed them.
+  useEffect(() => {
+    if (!client || !session) return;
+    const provider = window.phantom?.solana;
+    if (!provider) return;
+    const endSession = () => { void client.auth.signOut(); };
+    provider.on('accountChanged', endSession);
+    provider.on('disconnect', endSession);
+    return () => {
+      provider.removeListener('accountChanged', endSession);
+      provider.removeListener('disconnect', endSession);
+    };
+  }, [client, session]);
   async function signIn() {
     if (!window.phantom?.solana) { setMessage('Install Phantom to sign in.'); return; }
     try { const {error} = await client.auth.signInWithWeb3({chain: 'solana', statement: 'Sign in to Oddex.', wallet: window.phantom.solana}); if (error) throw error; setMessage(''); }
