@@ -1,4 +1,4 @@
-﻿// This client requires an Anchor Program constructed from a verified IDL and a
+// This client requires an Anchor Program constructed from a verified IDL and a
 // connected wallet. The expected mint and program must come from trusted config.
 export const DEVNET_GENESIS = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1';
 const PLACEHOLDER = '11111111111111111111111111111111';
@@ -23,6 +23,31 @@ export function createMarketClient({ program, PublicKey, BN, expectedProgramId, 
   }
   return {
     fetch: verify,
+    async createDraft({marketKeypair, questionHash, judges, appealJudges, bettingClosesAt, votingOpensAt, votingClosesAt, challengeClosesAt, appealClosesAt, maxStake}) {
+      if (await program.provider.connection.getGenesisHash() !== DEVNET_GENESIS) throw new Error('Connect to Solana devnet');
+      if (!marketKeypair?.publicKey || !marketKeypair?.secretKey) throw new Error('Market keypair required');
+      if (!Array.isArray(questionHash) && !(questionHash instanceof Uint8Array)) throw new Error('Expected 32-byte question hash');
+      if (questionHash.length !== 32 || !Array.from(questionHash).every(x => Number.isInteger(x) && x >= 0 && x <= 255)) throw new Error('Expected 32-byte question hash');
+      if (!Array.isArray(judges) || judges.length !== 3 || !Array.isArray(appealJudges) || appealJudges.length !== 3) throw new Error('Six judges required');
+      const initial = judges.map(x => new PublicKey(x)), appeal = appealJudges.map(x => new PublicKey(x));
+      const keys = [...initial, ...appeal].map(x => x.toString());
+      if (new Set(keys).size !== 6 || keys.includes(PLACEHOLDER)) throw new Error('Judges must be distinct and valid');
+      const deadlines = [bettingClosesAt, votingOpensAt, votingClosesAt, challengeClosesAt, appealClosesAt];
+      if (deadlines.some(x => !Number.isSafeInteger(x) || x < 0) || deadlines[1] < deadlines[0] || deadlines.slice(2).some((x, i) => x <= deadlines[i + 1])) throw new RangeError('Invalid deadlines');
+      if (typeof maxStake !== 'bigint' || maxStake <= 0n || maxStake > 18446744073709551615n) throw new RangeError('Invalid stake limit');
+      const market = marketKeypair.publicKey;
+      const vault = pda('vault', market), vaultAuthority = pda('vault-authority', market);
+      const signature = await program.methods.createDraft(Array.from(questionHash), initial, appeal, ...deadlines.map(x => new BN(String(x))), new BN(maxStake.toString())).accounts({market, creator: wallet, mint, vault, vaultAuthority, tokenProgram: new PublicKey(tokenProgramId)}).signers([marketKeypair]).rpc();
+      return {market, signature};
+    },
+    async acceptJudge(marketAddress, appeal = false) {
+      const {marketKey} = await verify(marketAddress);
+      return (appeal ? program.methods.acceptAppealJudge() : program.methods.acceptJudge()).accounts({market: marketKey, judge: wallet}).rpc();
+    },
+    async openMarket(marketAddress) {
+      const {marketKey} = await verify(marketAddress);
+      return program.methods.openMarket().accounts({market: marketKey, creator: wallet}).rpc();
+    },
     async placeBet(marketAddress, outcome, units, source) {
       if (![0, 1].includes(outcome) || typeof units !== 'bigint' || units <= 0n || units > 18446744073709551615n) throw new RangeError('Invalid stake');
       const {marketKey, vault, position} = await verify(marketAddress);

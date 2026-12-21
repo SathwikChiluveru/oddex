@@ -22,3 +22,11 @@ test('bet rejects wrong network and mint before signing', async()=>{
 test('bet validates amount and submits after checks',async()=>{
  const x=setup(); await assert.rejects(x.client.placeBet('market',0,0n,'source'),/stake/); assert.equal(await x.client.placeBet('market',1,10n,'source'),'signature'); assert.equal(x.wasCalled(),true);
 });
+
+test('creation rejects duplicate judges before signing', async()=>{
+ const programId=new Key('program'), wallet=new Key('wallet'); let called=false;
+ const program={programId,provider:{wallet:{publicKey:wallet},connection:{getGenesisHash:async()=>DEVNET_GENESIS}},methods:{createDraft:()=>{called=true;throw new Error('unexpected')}}};
+ const client=createMarketClient({program,PublicKey:Key,BN,expectedProgramId:'program',expectedMint:'mint',tokenProgramId:'token'});
+ const input={marketKeypair:{publicKey:new Key('market'),secretKey:new Uint8Array([1])},questionHash:Array(32).fill(1),judges:['a','b','c'],appealJudges:['a','d','e'],bettingClosesAt:1,votingOpensAt:2,votingClosesAt:3,challengeClosesAt:4,appealClosesAt:5,maxStake:1n};
+ await assert.rejects(client.createDraft(input),/distinct/); assert.equal(called,false);
+});
