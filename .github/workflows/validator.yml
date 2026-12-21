@@ -21,7 +21,7 @@ jobs:
       - name: Install Solana and Anchor
         shell: bash
         run: |
-          sh -c "$(curl -sSfL https://release.anza.xyz/v2.1.21/install)"
+          sh -c "$(curl -sSfL https://release.anza.xyz/v4.3.2/install)"
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
           cargo install --git https://github.com/coral-xyz/anchor --tag v0.31.1 anchor-cli --locked
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
@@ -39,3 +39,4 @@ jobs:
           anchor keys sync
           anchor build
           anchor test --skip-build
+
