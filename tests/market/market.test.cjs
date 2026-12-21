@@ -29,7 +29,7 @@ describe('Oddex market validator lifecycle', function () {
   before(async function () {
     assert.ok(program, 'Configure a unique local program ID in Anchor.toml and declare_id before running');
     mint = await spl.createMint(provider.connection, payer, payer.publicKey, null, 6);
-    source = await spl.createAccount(provider.connection, payer, mint, payer.publicKey);
+    source = await spl.createAccount(provider.connection, payer, mint, payer.publicKey, Keypair.generate());
     await spl.mintTo(provider.connection, payer, mint, source, payer, 1000n);
     await spl.setAuthority(provider.connection, payer, mint, payer, spl.AuthorityType.MintTokens, null);
     [vault] = PublicKey.findProgramAddressSync([Buffer.from('vault'), market.publicKey.toBuffer()], program.programId);
@@ -52,7 +52,7 @@ describe('Oddex market validator lifecycle', function () {
   });
   it('escrows bets, enforces the cap and rejects premature voting', async function () {
     const accounts = {market: market.publicKey, position, bettor: payer.publicKey, source, vault, tokenProgram: spl.TOKEN_PROGRAM_ID};
-    const unrelatedVault = await spl.createAccount(provider.connection, payer, mint, payer.publicKey);
+    const unrelatedVault = await spl.createAccount(provider.connection, payer, mint, payer.publicKey, Keypair.generate());
     await assert.rejects(() => program.methods.placeBet(0, bn(1)).accounts({...accounts, vault: unrelatedVault}).rpc());
     assert.equal((await spl.getAccount(provider.connection, unrelatedVault)).amount, 0n);
     await program.methods.placeBet(0, bn(40)).accounts(accounts).rpc();
@@ -71,7 +71,7 @@ describe('Oddex market validator lifecycle', function () {
     await waitUntil(proposed.challengeClosesAt.toNumber());
     await program.methods.finalize().accounts({market: market.publicKey}).rpc();
     const stranger = Keypair.generate();
-    const wrongDestination = await spl.createAccount(provider.connection, payer, mint, stranger.publicKey);
+    const wrongDestination = await spl.createAccount(provider.connection, payer, mint, stranger.publicKey, Keypair.generate());
     const accounts = {market: market.publicKey, position, owner: payer.publicKey, destination: source, vault, vaultAuthority, tokenProgram: spl.TOKEN_PROGRAM_ID};
     await assert.rejects(() => program.methods.claim().accounts({...accounts, destination: wrongDestination}).rpc());
     await program.methods.claim().accounts(accounts).rpc();
