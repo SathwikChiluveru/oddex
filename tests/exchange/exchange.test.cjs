@@ -13,6 +13,8 @@ describe('MARCO reserve exchange', function () {
   const amount = n => new anchor.BN(n.toString());
 
   before(async function () {
+    this.timeout(30000);
+    while (await provider.connection.getSlot('confirmed') < 3) await new Promise(resolve => setTimeout(resolve, 300));
     mint = await spl.createMint(provider.connection, payer, payer.publicKey, null, 6);
     source = await spl.createAccount(provider.connection, payer, mint, payer.publicKey);
     await spl.mintTo(provider.connection, payer, mint, source, payer, supply);
