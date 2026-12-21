@@ -12,3 +12,5 @@ Oddex can optionally use Supabase Auth's native Solana Web3 sign-in. Configure `
 
 For an isolated PostgreSQL-only check, create a fresh disposable database, then run `tests/auth_mock.sql`, all migration files in filename order, and `tests/rls_mock.sql` in that order using `psql -v ON_ERROR_STOP=1`. The mock creates a minimal `auth.users` table and `auth.uid()` function and must never be applied to a real Supabase project. This tests selected database policies, not Supabase Auth or the full production environment. Ensure the client encoding is UTF-8.
 
+
+The metadata column restriction migration limits authenticated inserts to group, creator, question, and rules. Linking an on-chain address requires a trusted verification flow, which does not yet exist. Apply and integration-test all migrations in a dedicated Supabase project before relying on the policies.
