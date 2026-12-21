@@ -41,6 +41,8 @@ jobs:
         run: |
           npm install --prefix tests/exchange
           npm install --prefix tests/market
+          npm ci --prefix apps/worker
+          npm test --prefix apps/worker
           mkdir -p "$HOME/.config/solana"
           solana-keygen new --no-bip39-passphrase --silent -o "$HOME/.config/solana/id.json"
       - name: Build and test with temporary local program keys
