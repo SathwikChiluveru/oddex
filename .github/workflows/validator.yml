@@ -47,7 +47,7 @@ jobs:
         shell: bash
         run: |
           sed -i '/marco_exchange =/a oddex_markets = "11111111111111111111111111111111"' Anchor.toml
-          sed -i 's|test = "npm --prefix tests/exchange test"|test = "npm --prefix tests/exchange test \&\& npm --prefix tests/market test"|' Anchor.toml
+          sed -i 's|tests/exchange/\*.test.cjs|tests/exchange/*.test.cjs \&\& node tests/market/node_modules/mocha/bin/mocha.js --timeout 180000 tests/market/*.test.cjs|' Anchor.toml
           anchor keys sync
           anchor build
           anchor test --skip-build

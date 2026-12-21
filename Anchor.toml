@@ -10,4 +10,4 @@ cluster = "Localnet"
 wallet = "~/.config/solana/id.json"
 
 [scripts]
-test = "npm --prefix tests/exchange test"
+test = "node tests/exchange/node_modules/mocha/bin/mocha.js --timeout 100000 tests/exchange/*.test.cjs"
