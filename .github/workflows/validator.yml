@@ -1,4 +1,4 @@
-name: Solana validator integration
+﻿name: Solana validator integration
 on:
   workflow_dispatch:
   push:
@@ -57,5 +57,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: validator-log
-          path: .anchor/test-ledger/test-ledger-log.txt
+          path: |
+            .anchor/test-ledger/test-ledger-log.txt
+            .anchor/test-ledger/validator.log
           if-no-files-found: ignore
+
