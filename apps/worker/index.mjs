@@ -12,8 +12,10 @@ const payer = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(O
 const connection = new Connection(SOLANA_RPC_URL, 'confirmed');
 const provider = new AnchorProvider(connection, new Wallet(payer), { commitment: 'confirmed' });
 const program = new Program(idl, provider);
-const allowedMarkets = new Set((process.env.ODDEX_MARKETS || '').split(',').filter(Boolean).map(x => new PublicKey(x.trim()).toBase58()));
-if (!allowedMarkets.size) throw new Error('Set ODDEX_MARKETS to a comma-separated list of approved market addresses');
+const marketStrings = [...new Set((process.env.ODDEX_MARKETS || '').split(',').map(x => x.trim()).filter(Boolean))];
+if (marketStrings.length > 100) throw new Error('At most 100 markets per worker');
+const allowedMarkets = marketStrings.map(x => new PublicKey(x));
+if (!allowedMarkets.length) throw new Error('Set ODDEX_MARKETS to a comma-separated list of approved market addresses');
 const delay = Number(process.env.ODDEX_POLL_MS || 15000);
 if (!Number.isSafeInteger(delay) || delay < 1000) throw new Error('ODDEX_POLL_MS must be at least 1000');
 while (true) {
@@ -25,5 +27,6 @@ while (true) {
   } catch (error) { console.error(`poll failed: ${error.message}`); }
   await new Promise(resolve => setTimeout(resolve, delay));
 }
+
 
 
