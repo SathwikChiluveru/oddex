@@ -30,3 +30,6 @@ test('creation rejects duplicate judges before signing', async()=>{
  const input={marketKeypair:{publicKey:new Key('market'),secretKey:new Uint8Array([1])},questionHash:Array(32).fill(1),judges:['a','b','c'],appealJudges:['a','d','e'],bettingClosesAt:1,votingOpensAt:2,votingClosesAt:3,challengeClosesAt:4,appealClosesAt:5,maxStake:1n};
  await assert.rejects(client.createDraft(input),/distinct/); assert.equal(called,false);
 });
+test('uses the full devnet genesis hash', () => {
+ assert.equal(DEVNET_GENESIS, 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG');
+});

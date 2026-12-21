@@ -1,6 +1,6 @@
 // This client requires an Anchor Program constructed from a verified IDL and a
 // connected wallet. The expected mint and program must come from trusted config.
-export const DEVNET_GENESIS = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1';
+export const DEVNET_GENESIS = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
 const PLACEHOLDER = '11111111111111111111111111111111';
 
 export function createMarketClient({ program, PublicKey, BN, expectedProgramId, expectedMint, tokenProgramId }) {
