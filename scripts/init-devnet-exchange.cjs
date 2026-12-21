@@ -1,8 +1,8 @@
-﻿// Explicitly devnet-only initialization. Run after building and deploying the exchange.
+// Explicitly devnet-only initialization. Run after building and deploying the exchange.
 const fs = require('node:fs');
 const anchor = require('../tests/exchange/node_modules/@coral-xyz/anchor');
 const spl = require('../tests/exchange/node_modules/@solana/spl-token');
-const {Keypair, PublicKey, Connection} = require('../tests/exchange/node_modules/@solana/web3.js');
+const {Keypair, PublicKey, Connection, SystemProgram, SYSVAR_RENT_PUBKEY} = require('../tests/exchange/node_modules/@solana/web3.js');
 
 async function main() {
   const {DEVNET_RPC_URL, DEVNET_WALLET, MARCO_EXCHANGE_IDL} = process.env;
@@ -24,7 +24,7 @@ async function main() {
   await spl.setAuthority(connection, payer, mint, payer, spl.AuthorityType.MintTokens, null);
   const [state] = PublicKey.findProgramAddressSync([Buffer.from('exchange'), mint.toBuffer()], programId);
   const [vault] = PublicKey.findProgramAddressSync([Buffer.from('vault'), mint.toBuffer()], programId);
-  await program.methods.initialize().accounts({initializer:payer.publicKey, mint, source, state, vault, tokenProgram:spl.TOKEN_PROGRAM_ID}).rpc();
+  await program.methods.initialize().accounts({initializer:payer.publicKey, mint, source, state, vault, tokenProgram:spl.TOKEN_PROGRAM_ID, systemProgram:SystemProgram.programId, rent:SYSVAR_RENT_PUBKEY}).rpc();
   console.log(JSON.stringify({network:'devnet',program:programId.toBase58(),mint:mint.toBase58(),state:state.toBase58(),vault:vault.toBase58()},null,2));
 }
 main().catch(error => { console.error(error.message); process.exitCode = 1; });

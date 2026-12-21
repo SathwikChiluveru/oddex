@@ -1,4 +1,4 @@
-﻿import fs from 'node:fs';
+import fs from 'node:fs';
 import anchor from '@coral-xyz/anchor';
 import web3 from '@solana/web3.js';
 import { processMarkets } from './worker.mjs';
@@ -12,10 +12,16 @@ const payer = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(O
 const connection = new Connection(SOLANA_RPC_URL, 'confirmed');
 const provider = new AnchorProvider(connection, new Wallet(payer), { commitment: 'confirmed' });
 const program = new Program(idl, provider);
+const { ODDEX_MARKET_MINT } = process.env;
 const marketStrings = [...new Set((process.env.ODDEX_MARKETS || '').split(',').map(x => x.trim()).filter(Boolean))];
 if (marketStrings.length > 100) throw new Error('At most 100 markets per worker');
-const allowedMarkets = marketStrings.map(x => new PublicKey(x));
-if (!allowedMarkets.length) throw new Error('Set ODDEX_MARKETS to a comma-separated list of approved market addresses');
+// Without ODDEX_MARKETS the worker discovers every open market for the trusted mint.
+// With it, the worker is restricted to that approved list.
+const allowedMarkets = marketStrings.length ? marketStrings.map(x => new PublicKey(x)) : undefined;
+if (!allowedMarkets && !ODDEX_MARKET_MINT) throw new Error('Set ODDEX_MARKET_MINT (trusted token mint) for automatic discovery, or ODDEX_MARKETS for an explicit list');
+const mint = ODDEX_MARKET_MINT ? new PublicKey(ODDEX_MARKET_MINT) : undefined;
+const maxActions = Number(process.env.ODDEX_MAX_ACTIONS || 25);
+if (!Number.isSafeInteger(maxActions) || maxActions < 1 || maxActions > 500) throw new Error('ODDEX_MAX_ACTIONS must be between 1 and 500');
 const delay = Number(process.env.ODDEX_POLL_MS || 15000);
 if (!Number.isSafeInteger(delay) || delay < 1000) throw new Error('ODDEX_POLL_MS must be at least 1000');
 while (true) {
@@ -23,7 +29,7 @@ while (true) {
     const slot = await connection.getSlot('confirmed');
     const timestamp = await connection.getBlockTime(slot);
     if (timestamp === null) throw new Error('Chain clock unavailable');
-    await processMarkets({ program, now: BigInt(timestamp), allowedMarkets });
+    await processMarkets({ program, now: BigInt(timestamp), allowedMarkets, mint, maxActions });
   } catch (error) { console.error(`poll failed: ${error.message}`); }
   await new Promise(resolve => setTimeout(resolve, delay));
 }

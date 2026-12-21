@@ -1,0 +1,673 @@
+{
+  "address": "61hc65AGfwv9m1jgjXSRfqDS1hZTJgULfaeAXmnFaaot",
+  "metadata": {
+    "name": "oddex_markets",
+    "version": "0.1.0",
+    "spec": "0.1.0"
+  },
+  "instructions": [
+    {
+      "name": "create_draft",
+      "discriminator": [
+        163,
+        20,
+        96,
+        16,
+        176,
+        38,
+        78,
+        95
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "vault_authority"
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "rent",
+          "address": "SysvarRent111111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "question_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "judges",
+          "type": {
+            "array": [
+              "pubkey",
+              3
+            ]
+          }
+        },
+        {
+          "name": "appeal_judges",
+          "type": {
+            "array": [
+              "pubkey",
+              3
+            ]
+          }
+        },
+        {
+          "name": "betting_closes_at",
+          "type": "i64"
+        },
+        {
+          "name": "voting_opens_at",
+          "type": "i64"
+        },
+        {
+          "name": "voting_closes_at",
+          "type": "i64"
+        },
+        {
+          "name": "challenge_closes_at",
+          "type": "i64"
+        },
+        {
+          "name": "appeal_closes_at",
+          "type": "i64"
+        },
+        {
+          "name": "max_stake",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "accept_judge",
+      "discriminator": [
+        47,
+        165,
+        199,
+        51,
+        2,
+        41,
+        79,
+        220
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "judge",
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "accept_appeal_judge",
+      "discriminator": [
+        88,
+        214,
+        93,
+        131,
+        71,
+        112,
+        171,
+        249
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "judge",
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "open_market",
+      "discriminator": [
+        116,
+        19,
+        123,
+        75,
+        217,
+        244,
+        69,
+        44
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "creator",
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "place_bet",
+      "discriminator": [
+        222,
+        62,
+        67,
+        220,
+        63,
+        166,
+        126,
+        33
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "position",
+          "writable": true
+        },
+        {
+          "name": "bettor",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "source",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "outcome",
+          "type": "u8"
+        },
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "vote",
+      "discriminator": [
+        227,
+        110,
+        155,
+        23,
+        136,
+        126,
+        172,
+        25
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "judge",
+          "signer": true
+        }
+      ],
+      "args": [
+        {
+          "name": "choice",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "propose",
+      "discriminator": [
+        93,
+        253,
+        82,
+        168,
+        118,
+        33,
+        102,
+        90
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "challenge",
+      "discriminator": [
+        16,
+        107,
+        14,
+        39,
+        244,
+        150,
+        81,
+        187
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "position"
+        },
+        {
+          "name": "participant",
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "appeal_vote",
+      "discriminator": [
+        225,
+        176,
+        37,
+        64,
+        75,
+        97,
+        76,
+        55
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "judge",
+          "signer": true
+        }
+      ],
+      "args": [
+        {
+          "name": "choice",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "finalize",
+      "discriminator": [
+        171,
+        61,
+        218,
+        56,
+        127,
+        115,
+        12,
+        217
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "claim",
+      "discriminator": [
+        62,
+        198,
+        214,
+        193,
+        213,
+        159,
+        108,
+        210
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "position",
+          "writable": true
+        },
+        {
+          "name": "owner"
+        },
+        {
+          "name": "destination",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "vault_authority"
+        },
+        {
+          "name": "token_program"
+        }
+      ],
+      "args": []
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Market",
+      "discriminator": [
+        219,
+        190,
+        213,
+        55,
+        0,
+        227,
+        198,
+        154
+      ]
+    },
+    {
+      "name": "Position",
+      "discriminator": [
+        170,
+        188,
+        143,
+        228,
+        122,
+        64,
+        247,
+        208
+      ]
+    }
+  ],
+  "types": [
+    {
+      "name": "Market",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault_bump",
+            "type": "u8"
+          },
+          {
+            "name": "question_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "judges",
+            "type": {
+              "array": [
+                "pubkey",
+                3
+              ]
+            }
+          },
+          {
+            "name": "accepted",
+            "type": {
+              "array": [
+                "bool",
+                3
+              ]
+            }
+          },
+          {
+            "name": "votes",
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          },
+          {
+            "name": "appeal_judges",
+            "type": {
+              "array": [
+                "pubkey",
+                3
+              ]
+            }
+          },
+          {
+            "name": "appeal_accepted",
+            "type": {
+              "array": [
+                "bool",
+                3
+              ]
+            }
+          },
+          {
+            "name": "appeal_votes",
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          },
+          {
+            "name": "betting_closes_at",
+            "type": "i64"
+          },
+          {
+            "name": "voting_opens_at",
+            "type": "i64"
+          },
+          {
+            "name": "voting_closes_at",
+            "type": "i64"
+          },
+          {
+            "name": "challenge_closes_at",
+            "type": "i64"
+          },
+          {
+            "name": "appeal_closes_at",
+            "type": "i64"
+          },
+          {
+            "name": "max_stake",
+            "type": "u64"
+          },
+          {
+            "name": "pools",
+            "type": {
+              "array": [
+                "u64",
+                2
+              ]
+            }
+          },
+          {
+            "name": "winning_stake_claimed",
+            "type": "u64"
+          },
+          {
+            "name": "winnings_paid",
+            "type": "u64"
+          },
+          {
+            "name": "open",
+            "type": "bool"
+          },
+          {
+            "name": "result",
+            "type": "u8"
+          },
+          {
+            "name": "proposed",
+            "type": "u8"
+          },
+          {
+            "name": "challenged",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Position",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "stakes",
+            "type": {
+              "array": [
+                "u64",
+                2
+              ]
+            }
+          },
+          {
+            "name": "claimed",
+            "type": "bool"
+          }
+        ]
+      }
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "InvalidDeadlines"
+    },
+    {
+      "code": 6001,
+      "name": "InvalidAmount"
+    },
+    {
+      "code": 6002,
+      "name": "InvalidJudges"
+    },
+    {
+      "code": 6003,
+      "name": "AlreadyOpen"
+    },
+    {
+      "code": 6004,
+      "name": "DeadlinePassed"
+    },
+    {
+      "code": 6005,
+      "name": "NotJudge"
+    },
+    {
+      "code": 6006,
+      "name": "AlreadyAccepted"
+    },
+    {
+      "code": 6007,
+      "name": "JudgesNotReady"
+    },
+    {
+      "code": 6008,
+      "name": "BettingClosed"
+    },
+    {
+      "code": 6009,
+      "name": "JudgeCannotBet"
+    },
+    {
+      "code": 6010,
+      "name": "Overflow"
+    },
+    {
+      "code": 6011,
+      "name": "StakeLimit"
+    },
+    {
+      "code": 6012,
+      "name": "InvalidVote"
+    },
+    {
+      "code": 6013,
+      "name": "VotingClosed"
+    },
+    {
+      "code": 6014,
+      "name": "AlreadyVoted"
+    },
+    {
+      "code": 6015,
+      "name": "NotClaimable"
+    },
+    {
+      "code": 6016,
+      "name": "UnsafeMint"
+    },
+    {
+      "code": 6017,
+      "name": "ChallengeClosed"
+    },
+    {
+      "code": 6018,
+      "name": "NotParticipant"
+    }
+  ]
+}
