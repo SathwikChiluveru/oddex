@@ -1,1 +1,1 @@
-﻿{"name":"marco-exchange-integration","private":true,"scripts":{"test":"mocha --timeout 100000 exchange.test.cjs"},"dependencies":{"@coral-xyz/anchor":"0.31.1","@solana/spl-token":"^0.4.13","@solana/web3.js":"^1.98.2","mocha":"^11.7.0"}}
+{"name":"marco-exchange-integration","private":true,"scripts":{"test":"mocha --timeout 100000 exchange.test.cjs"},"dependencies":{"@coral-xyz/anchor":"0.31.1","@solana/spl-token":"^0.4.13","@solana/web3.js":"^1.98.2","mocha":"^11.7.0"}}
