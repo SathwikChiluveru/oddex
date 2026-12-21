@@ -1,4 +1,4 @@
-﻿"""Fetch the deployed SPL Token binary for local validator tests."""
+"""Fetch the deployed SPL Token binary for local validator tests."""
 import base64
 import json
 from pathlib import Path

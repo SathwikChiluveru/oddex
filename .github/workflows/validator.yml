@@ -1,4 +1,4 @@
-﻿name: Solana validator integration
+name: Solana validator integration
 on:
   workflow_dispatch:
   push:
