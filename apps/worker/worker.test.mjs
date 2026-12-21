@@ -11,3 +11,22 @@ test('submits only eligible transitions and continues after a failed market', as
 });
 
 
+
+test('Solana RPC client works with the overridden transport', async () => {
+  const { createServer } = await import('node:http');
+  const { Connection } = await import('@solana/web3.js');
+  const server = createServer((request, response) => {
+    let body = '';
+    request.on('data', chunk => { body += chunk; });
+    request.on('end', () => {
+      const payload = JSON.parse(body);
+      response.setHeader('content-type', 'application/json');
+      response.end(JSON.stringify({ jsonrpc: '2.0', id: payload.id, result: 123 }));
+    });
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const connection = new Connection(`http://127.0.0.1:${server.address().port}`, 'confirmed');
+    assert.equal(await connection.getSlot(), 123);
+  } finally { await new Promise(resolve => server.close(resolve)); }
+});
