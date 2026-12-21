@@ -1,12 +1,91 @@
 'use client';
-import { useEffect, useRef } from 'react';
-import { initializeDemo } from './demo';
-import Wallet from './Wallet';
-import DevnetMarkets from './DevnetMarkets';
-import GroupAccount from './GroupAccount';
-export default function Home() {
-  const container = useRef(null);
-  useEffect(() => initializeDemo(container.current), []);
-  return <><Wallet /><DevnetMarkets /><GroupAccount /><div id="app" ref={container} /></>;
+import { useCallback, useEffect, useState } from 'react';
+import { useWallet, CONFIG } from './Wallet';
+import { useMarkets } from './Markets';
+import Discover from './Discover';
+import Portfolio from './Portfolio';
+import MarketDetail from './MarketDetail';
+import CreateMarket from './tabs/CreateMarket';
+import JudgePanel from './tabs/JudgePanel';
+import Groups from './tabs/Groups';
+import { isJudge, shortAddr } from '../lib/chain.mjs';
+
+const icon = d => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
+const TABS = [
+  { id: 'discover', label: 'Discover', title: 'Discover markets', icon: icon(<><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5z" /></>) },
+  { id: 'bets', label: 'My Bets', title: 'My bets', icon: icon(<><path d="M4 7h16v12H4z" /><path d="M16 12h4M8 7V5h8v2" /></>) },
+  { id: 'create', label: 'Create', title: 'Create a market', icon: icon(<><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></>) },
+  { id: 'judge', label: 'Judge', title: 'Judge panel', icon: icon(<><path d="M12 3v18M5 7h14" /><path d="m5 7-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z" /></>) },
+  { id: 'groups', label: 'Groups', title: 'Friend groups', icon: icon(<><circle cx="9" cy="8" r="3" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5a3 3 0 0 1 0 6M18 14c2 .6 3 2.3 3 6" /></>) },
+];
+
+function parseHash() {
+  const [tab, selected] = window.location.hash.replace('#', '').split('/');
+  return { tab: TABS.some(t => t.id === tab) ? tab : 'discover', selected: selected || '' };
 }
 
+export default function Home() {
+  const { address, marco, connect, disconnect, session, supabase, signIn, signOut, notice, setNotice } = useWallet();
+  const { markets } = useMarkets();
+  const [{ tab, selected }, setRoute] = useState({ tab: 'discover', selected: '' });
+
+  useEffect(() => {
+    const sync = () => setRoute(parseHash());
+    sync();
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
+  const go = useCallback((nextTab, nextSelected = '') => { window.location.hash = nextSelected ? `${nextTab}/${nextSelected}` : nextTab; }, []);
+  const openMarket = useCallback(key => go('discover', key), [go]);
+  const closeMarket = useCallback(() => go(tab), [go, tab]);
+
+  const mine = markets.filter(m => m.position).length;
+  const judging = markets.filter(m => isJudge(m.account, address) && ['draft', 'voting'].includes(m.phase.key)).length;
+  const counts = { bets: mine, judge: judging };
+  const current = TABS.find(t => t.id === tab);
+
+  return (
+    <div className="shell">
+      <aside className="side">
+        <a className="logo" href="#discover">odd<span>ex</span><i>.</i></a>
+        <div className="side-label">MENU</div>
+        <nav className="tabs" aria-label="Main">
+          {TABS.map(t => (
+            <button key={t.id} className={`tab ${tab === t.id ? 'active' : ''}`} aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
+              {t.icon}<span>{t.label}</span>{counts[t.id] ? <span className="count">{counts[t.id]}</span> : null}
+            </button>
+          ))}
+        </nav>
+        <div className="side-foot">
+          <a href={CONFIG.marcoUrl}>Get MARCO ↗</a><br />
+          Friendly bets on Solana devnet.<br />Test tokens only. Play responsibly.
+        </div>
+      </aside>
+
+      <div className="main">
+        <header className="topbar">
+          <a className="mobile-logo" href="#discover">odd<i>ex.</i></a>
+          <h1>{current.title}</h1>
+          <span className="net">DEVNET</span>
+          {address && <span className="bal" title="Your MARCO balance">{marco === null ? '…' : Number(marco).toLocaleString('en-US', { maximumFractionDigits: 2 })} <small>MARCO</small></span>}
+          {supabase && (session
+            ? <button className="chip on" onClick={signOut} title="Sign out of your Oddex account"><i className="dot" />Signed in</button>
+            : <button className="chip" onClick={signIn} title="Sign in with your wallet to use friend groups"><i className="dot off" />Sign in</button>)}
+          {address
+            ? <button className="btn" onClick={disconnect} title="Disconnect wallet"><i className="dot" />{shortAddr(address)}</button>
+            : <button className="btn btn-primary" onClick={connect}>Connect wallet</button>}
+        </header>
+        {notice && <div className="notice err banner" role="status">{notice} <button className="btn btn-ghost" style={{ padding: '2px 8px', marginLeft: 8 }} onClick={() => setNotice('')}>Dismiss</button></div>}
+
+        <main className="content">
+          {tab === 'discover' && <Discover onOpen={openMarket} onCreate={() => go('create')} />}
+          {tab === 'bets' && <Portfolio onOpen={openMarket} onDiscover={() => go('discover')} />}
+          {tab === 'create' && <CreateMarket />}
+          {tab === 'judge' && <JudgePanel />}
+          {tab === 'groups' && <Groups />}
+        </main>
+      </div>
+      {selected && <MarketDetail address={selected} onClose={closeMarket} />}
+    </div>
+  );
+}
