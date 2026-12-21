@@ -8,3 +8,13 @@ Install with `npm install` in this directory. Configure `SOLANA_RPC_URL`, `ODDEX
 
 The worker checks that the IDL address matches the configured program ID. Use a dedicated low-balance payer and validate the program, mint, markets and network independently. Dependency overrides replace transitive TOML and RPC packages with newer major versions. The RPC transport has a local test, but the overrides require broader compatibility testing. Local-validator tests and a devnet run have exercised proposal and finalization. A separate worker process with no market list discovered and settled new devnet markets and cleaned up older unsettled ones. It has not been deployed to a host and is not ready for funds. RPC availability, chain time, fee funding and worker hosting remain operational dependencies.
 
+
+## Running 24/7 (GitHub Actions)
+
+`.github/workflows/worker.yml` runs the worker on devnet every 5 minutes. Each run polls for ~4.5 minutes
+(`ODDEX_RUN_MS=270000`, `ODDEX_POLL_MS=30000`), so coverage is near-continuous. Overlapping runs are queued, not stacked.
+
+- Secret `ODDEX_WORKER_KEYPAIR`: the worker wallet's JSON keypair (fees only, keep it lightly funded).
+- Optional repo variable `SOLANA_RPC_URL`: a dedicated RPC endpoint; defaults to the public devnet RPC, which rate-limits.
+- GitHub may delay or skip scheduled runs, and disables schedules after 60 days without repo activity.
+  For hard guarantees, run `node index.mjs` (no `ODDEX_RUN_MS`) on an always-on host instead.

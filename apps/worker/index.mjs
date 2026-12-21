@@ -24,7 +24,12 @@ const maxActions = Number(process.env.ODDEX_MAX_ACTIONS || 25);
 if (!Number.isSafeInteger(maxActions) || maxActions < 1 || maxActions > 500) throw new Error('ODDEX_MAX_ACTIONS must be between 1 and 500');
 const delay = Number(process.env.ODDEX_POLL_MS || 15000);
 if (!Number.isSafeInteger(delay) || delay < 1000) throw new Error('ODDEX_POLL_MS must be at least 1000');
-while (true) {
+// Optional run window (ms). When set, the worker stops starting new polls after it elapses,
+// so a scheduled job (e.g. GitHub Actions cron) can run it in bounded slices.
+const runMs = process.env.ODDEX_RUN_MS ? Number(process.env.ODDEX_RUN_MS) : undefined;
+if (runMs !== undefined && (!Number.isSafeInteger(runMs) || runMs < 1000)) throw new Error('ODDEX_RUN_MS must be at least 1000');
+const deadline = runMs === undefined ? Infinity : Date.now() + runMs;
+while (Date.now() < deadline) {
   try {
     const slot = await connection.getSlot('confirmed');
     const timestamp = await connection.getBlockTime(slot);

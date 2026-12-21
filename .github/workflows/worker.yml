@@ -1,0 +1,41 @@
+name: Settlement worker
+# Runs the Oddex settlement worker around the clock on devnet.
+# A new slice starts every 5 minutes and polls for ~4.5 minutes, so coverage is near-continuous.
+# GitHub may delay scheduled runs, so settlement is "within minutes", not instant.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+concurrency:
+  group: oddex-settlement-worker
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  worker:
+    # Never run on forks: they have no secrets and must not spend on our behalf.
+    if: github.repository == 'SathwikChiluveru/oddex'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/worker/package-lock.json
+      - run: npm ci --prefix apps/worker
+      - name: Run worker slice
+        env:
+          SOLANA_RPC_URL: ${{ vars.SOLANA_RPC_URL || 'https://api.devnet.solana.com' }}
+          ODDEX_PROGRAM_ID: 61hc65AGfwv9m1jgjXSRfqDS1hZTJgULfaeAXmnFaaot
+          ODDEX_MARKET_MINT: 3Lqtq7FyzWfnXXMrDkNMZi6GnizLre1D9HD2B61WfaeA
+          ODDEX_MARKET_IDL: ${{ github.workspace }}/apps/oddex/public/oddex-market-idl.json
+          ODDEX_POLL_MS: '30000'
+          ODDEX_RUN_MS: '270000'
+          WORKER_KEYPAIR_JSON: ${{ secrets.ODDEX_WORKER_KEYPAIR }}
+        run: |
+          umask 077
+          printf '%s' "$WORKER_KEYPAIR_JSON" > "$RUNNER_TEMP/worker.json"
+          ODDEX_WORKER_KEYPAIR="$RUNNER_TEMP/worker.json" node apps/worker/index.mjs
+          rm -f "$RUNNER_TEMP/worker.json"
