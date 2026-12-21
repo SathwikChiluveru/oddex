@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { createGroupClient } from '../lib/groups.mjs';
@@ -44,6 +44,10 @@ export default function GroupAccount() {
     try { const api = await refresh(); await api.acceptInvitation(invitationId); await refresh(); setMessage('Invitation accepted.'); }
     catch { setMessage('Could not accept invitation. It may have expired or already been accepted.'); }
   }
+  async function revoke(invitationId) {
+    try { const api = groupApi(); await api.revokeInvitation(invitationId); await refresh(); setMessage('Invitation revoked.'); }
+    catch { setMessage('Could not revoke invitation. It may already have been accepted.'); }
+  }
   function groupApi() {
     return createGroupClient({url: process.env.NEXT_PUBLIC_SUPABASE_URL, anonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, accessToken: session.access_token});
   }
@@ -67,6 +71,7 @@ export default function GroupAccount() {
       <h3>Market descriptions</h3><p>These descriptions are stored off-chain. Saving one does not create a market or accept bets.</p>
       <label>Group <select value={marketGroup} onChange={event => { const id = event.target.value; setMarketGroup(id); setMetadata([]); loadMetadata(id).catch(() => setMessage('Could not load market descriptions.')); }}><option value="">Select a group</option>{groups.map(group => <option value={group.id} key={group.id}>{group.name}</option>)}</select></label>
       {marketGroup && <><form onSubmit={saveMetadata}><label>Question <input required maxLength={240} value={question} onChange={event => setQuestion(event.target.value)} /></label><label>Resolution rules <textarea required maxLength={5000} value={rules} onChange={event => setRules(event.target.value)} /></label><button>Save description</button></form><ul>{metadata.filter(item => item.group_id === marketGroup).map(item => <li key={item.id}><strong>{item.question}</strong><p>{item.rules}</p></li>)}</ul></>}
-      <h3>Invitations</h3><ul>{invitations.filter(invitation => invitation.invited_user_id === session.user.id).map(invitation => <li key={invitation.id}>Group {invitation.group_id} ? expires {new Date(invitation.expires_at).toLocaleString()} {invitation.accepted_at ? '(accepted)' : <button onClick={() => accept(invitation.id)}>Accept</button>}</li>)}</ul></> : <button onClick={signIn}>Sign in with Phantom</button>}
+      <h3>Sent invitations</h3><ul>{invitations.filter(invitation => invitation.invited_by === session.user.id && !invitation.accepted_at).map(invitation => <li key={invitation.id}>Account {invitation.invited_user_id} <button onClick={() => revoke(invitation.id)}>Revoke</button></li>)}</ul><h3>Invitations</h3><ul>{invitations.filter(invitation => invitation.invited_user_id === session.user.id).map(invitation => <li key={invitation.id}>Group {invitation.group_id} ? expires {new Date(invitation.expires_at).toLocaleString()} {invitation.accepted_at ? '(accepted)' : <button onClick={() => accept(invitation.id)}>Accept</button>}</li>)}</ul></> : <button onClick={signIn}>Sign in with Phantom</button>}
     <p>Groups are stored separately from the simulated markets below.</p><p role="status">{message}</p></section>;
 }
+

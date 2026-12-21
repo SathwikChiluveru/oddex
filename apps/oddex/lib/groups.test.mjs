@@ -40,3 +40,13 @@ test('creates off-chain metadata with group and user identifiers', async () => {
   assert.equal(seen.url, 'https://example.test/rest/v1/market_metadata');
   assert.deepEqual(JSON.parse(seen.body), {group_id:'group-id', creator_id:'user-id', question:'Question?', rules:'Rules'});
 });
+test('revokes an invitation through the authenticated RPC', async () => {
+  let seen;
+  const client = createGroupClient({url: 'https://example.test', anonKey: 'key', accessToken: 'token', fetchImpl: async (url, options) => {
+    seen = {url: String(url), ...options}; return {ok: true, status: 204};
+  }});
+  await client.revokeInvitation('invitation-id');
+  assert.equal(seen.url, 'https://example.test/rest/v1/rpc/revoke_group_invitation');
+  assert.deepEqual(JSON.parse(seen.body), {invitation_id: 'invitation-id'});
+  assert.equal(seen.headers.Authorization, 'Bearer token');
+});

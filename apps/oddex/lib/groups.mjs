@@ -25,7 +25,9 @@ export function createGroupClient({ url, anonKey, accessToken, fetchImpl = fetch
     listInvitations: () => request('group_invitations?select=id,group_id,invited_user_id,invited_by,expires_at,accepted_at&order=created_at.desc'),
     invite: (groupId, invitedUserId, invitedBy, expiresAt) => request('group_invitations', { method: 'POST', body: { group_id: groupId, invited_user_id: invitedUserId, invited_by: invitedBy, expires_at: expiresAt }, representation: true }),
     acceptInvitation: invitationId => request('rpc/accept_group_invitation', { method: 'POST', body: { invitation_id: invitationId } }),
+    revokeInvitation: invitationId => request('rpc/revoke_group_invitation', { method: 'POST', body: { invitation_id: invitationId } }),
     listMarkets: groupId => request(`market_metadata?select=id,group_id,creator_id,question,rules,program_market_address,created_at&group_id=eq.${encodeURIComponent(groupId)}&order=created_at.desc`),
     createMarketMetadata: (groupId, creatorId, question, rules) => request('market_metadata', { method: 'POST', body: { group_id: groupId, creator_id: creatorId, question, rules }, representation: true }),
   };
 }
+
