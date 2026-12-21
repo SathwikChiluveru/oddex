@@ -1,4 +1,4 @@
-﻿const assert = require('node:assert/strict');
+const assert = require('node:assert/strict');
 const anchor = require('@coral-xyz/anchor');
 const spl = require('@solana/spl-token');
 const {Keypair, PublicKey} = require('@solana/web3.js');
@@ -35,7 +35,7 @@ describe('MARCO reserve exchange', function () {
     assert.equal((await program.account.exchange.fetch(state)).outstanding.toString(), '0');
   });
   it('rejects zero trades and fractional-lamport redemptions atomically', async function () {
-    const tokens = await spl.createAccount(provider.connection, payer, mint, payer.publicKey);
+    const tokens = await spl.createAccount(provider.connection, payer, mint, payer.publicKey, Keypair.generate());
     const accounts = {user: payer.publicKey, mint, state, vault, userTokens: tokens, tokenProgram: spl.TOKEN_PROGRAM_ID};
     await program.methods.buy(amount(100)).accounts(accounts).rpc();
     const beforeState = await program.account.exchange.fetch(state);
