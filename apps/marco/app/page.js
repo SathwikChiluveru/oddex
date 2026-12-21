@@ -1,17 +1,55 @@
-﻿"use client";
-import { useEffect } from "react";
-import Wallet from "./Wallet";
-import DevnetExchange from "./DevnetExchange";
-const markup = "\n<div class=\"notice\">SIMULATION ONLY · No token or real transactions</div>\n<header><a class=\"brand\" href=\"#top\">✺ MARCO</a><nav><a href=\"#exchange\">Exchange</a><a href=\"#tokenomics\">Tokenomics</a><a href=\"#oddex\">Oddex</a></nav><a class=\"button small\" href=\"#exchange\">Get MARCO ↗</a></header>\n<main id=\"top\"><section class=\"hero\"><div><div class=\"eyebrow\">THE CURRENCY OF YOUR CIRCLE <span>✳ EST. FOR FUN</span></div><h1>IN MARCO<br><em>WE TRUST.</em></h1><p>A little currency for big predictions. Meet the coin that makes your group chat a whole lot more interesting.</p><div class=\"actions\"><a class=\"button\" href=\"#exchange\">Explore the exchange ↗</a><a class=\"textlink\" href=\"#oddex\">Meet Oddex ↓</a></div><div class=\"herofoot\">BUILT FOR FRIENDS <span>✳</span> POWERED BY SOLANA</div></div><div class=\"coinwrap\"><div class=\"orbit\">A LITTLE CURRENCY FOR BIG PREDICTIONS · MARCO ·</div><div class=\"coin\"><div class=\"coininner\"><span>THE PEOPLE’S COIN</span><strong>M</strong><span>IN MARCO WE TRUST</span></div></div><p>GOOD FRIENDS. QUESTIONABLE BETS.</p></div></section>\n<section class=\"ticker\"><span>✳ &nbsp; GOOD FRIENDS</span><span>✳ &nbsp; BIG PREDICTIONS</span><span>✳ &nbsp; ONE MARCO</span><span>✳ &nbsp; NO BORING BETS</span></section>\n<section id=\"exchange\" class=\"exchange\"><div><div class=\"eyebrow\">01 / THE EXCHANGE</div><h2>Make it<br><em>MARCO.</em></h2><p>Turn SOL into the currency of your friend group. This calculator demonstrates the proposed fixed exchange rate.</p><div class=\"rate\">THE PROPOSED RATE <strong>1 SOL = 10,000 MARCO</strong></div></div><div class=\"card\"><div class=\"cardtop\"><div><h3>Exchange</h3><p>Preview the proposed rate</p></div><span class=\"pill\">SIMULATION</span></div><label for=\"amount\">YOU PAY</label><div class=\"input\"><input id=\"amount\" type=\"number\" min=\"0\" step=\"any\" value=\"0.01\"><strong id=\"from\">SOL</strong></div><button id=\"reverse\" class=\"reverse\" aria-label=\"Reverse exchange direction\">↓</button><label>YOU RECEIVE</label><div class=\"input output\"><output id=\"result\">100</output><strong id=\"to\">MARCO</strong></div><p class=\"cardnote\">Indicative only. Network costs and conversion increments are excluded.</p><button class=\"disabled\" disabled>Exchange coming soon</button><p class=\"footnote\">No assets will be exchanged.</p></div></section>\n<section id=\"tokenomics\" class=\"tokenomics\"><div class=\"eyebrow\">02 / THE ECONOMICS</div><h2>Simple by <em>design.</em></h2><p>Designed for friendly predictions, with a proposed fixed supply and transparent SOL reserve.</p><div class=\"stats\"><div><span>PROPOSED SUPPLY</span><strong>1,000,000</strong><small>MARCO</small></div><div><span>PROPOSED RATE</span><strong>10,000</strong><small>MARCO per SOL</small></div><div><span>INFLATION</span><strong>0%</strong><small>Fixed supply</small></div><div><span>EXCHANGE FEE</span><strong>0%</strong><small>Network fees still apply</small></div></div><p class=\"disclaimer\">These are proposed parameters, not live token statistics. A reserve-backed exchange and redemption depend on secure contracts and adequate reserves. SOL's value can change.</p></section>\n<section id=\"oddex\" class=\"oddex\"><div><div class=\"eyebrow\">03 / MEET THE ECOSYSTEM</div><h2>Put your MARCO<br>where your <em>mouth is.</em></h2><p>Will Marco be late? Will the group trip actually happen? Oddex is the prediction market for the questions only your friends care about.</p><a class=\"button light\" href=\"../oddex/\">Explore Oddex ↗</a></div><div class=\"market\"><div class=\"markethead\">ODDEX <span>FRIENDS ONLY ✳</span></div><p>THE QUESTION EVERYONE’S ASKING</p><h3>Will Marco be late<br>to dinner?</h3><div class=\"bar\"><span></span></div><div class=\"marketrow\"><strong>YES &nbsp; 67%</strong><strong>NO &nbsp; 33%</strong></div><small>ILLUSTRATIVE MARKET · NOT LIVE</small></div></section></main><footer><a class=\"brand\" href=\"#top\">✺ MARCO</a><p>For the friends. For the plot.</p><span>MADE FOR YOUR CIRCLE ✳</span></footer>";
-export default function Home() {
- useEffect(() => {
- const input = document.querySelector("#amount"), result = document.querySelector("#result"), from = document.querySelector("#from"), to = document.querySelector("#to"), reverse = document.querySelector("#reverse");
- let selling = false;
- function update() { const amount = Number(input.value); result.textContent = Number.isFinite(amount) && amount >= 0 ? new Intl.NumberFormat("en-US", {maximumFractionDigits: 9}).format(selling ? amount / 10000 : amount * 10000) : "?"; from.textContent = selling ? "MARCO" : "SOL"; to.textContent = selling ? "SOL" : "MARCO"; }
- function toggle() { selling = !selling; update(); }
- input.addEventListener("input", update); reverse.addEventListener("click", toggle); update();
- return () => { input.removeEventListener("input", update); reverse.removeEventListener("click", toggle); };
- }, []);
- return <><Wallet /><DevnetExchange /><div dangerouslySetInnerHTML={{__html: markup.replace("../oddex/", process.env.NEXT_PUBLIC_ODDEX_URL || "http://localhost:3001")}} /></>;
-}
+import Exchange from './Exchange';
+import Stats from './Stats';
+import { ODDEX_URL } from './Wallet';
 
+export default function Home() {
+  return (
+    <main id="top">
+      <section className="hero">
+        <div className="hero-copy">
+          <p className="eyebrow">THE CURRENCY OF YOUR CIRCLE ✳ LIVE ON SOLANA DEVNET</p>
+          <h1>IN MARCO<br /><em>WE TRUST.</em></h1>
+          <p className="lede">A little currency for big predictions. Swap SOL for MARCO in one click, then put it where your mouth is on Oddex.</p>
+          <div className="hero-actions">
+            <a className="button" href={ODDEX_URL}>Open Oddex ↗</a>
+            <a className="textlink" href="#tokenomics">How it works ↓</a>
+          </div>
+          <ul className="chips"><li>Fixed supply</li><li>0% fee</li><li>Redeem any time</li><li>Self-running</li></ul>
+        </div>
+        <div className="hero-card" id="exchange"><Exchange /></div>
+      </section>
+
+      <section className="ticker" aria-hidden="true"><span>✳ GOOD FRIENDS</span><span>✳ BIG PREDICTIONS</span><span>✳ ONE MARCO</span><span>✳ NO BORING BETS</span></section>
+
+      <section className="block" id="tokenomics">
+        <p className="eyebrow">TOKENOMICS</p>
+        <h2>Simple by <em>design.</em></h2>
+        <p className="lede">One million MARCO exist, ever. Nobody can mint more, and nobody runs the exchange. The rules live in a program on Solana and every number below is read straight from the chain.</p>
+        <Stats />
+        <div className="steps">
+          <div><b>1</b><h3>Swap</h3><p>Send SOL, get MARCO at a fixed 10,000 per SOL. The SOL stays in a reserve held by the program.</p></div>
+          <div><b>2</b><h3>Play</h3><p>Use MARCO to bet on questions only your friends care about. Judges you choose settle each market.</p></div>
+          <div><b>3</b><h3>Redeem</h3><p>Sell MARCO back at the same rate whenever you like, as long as the reserve holds the SOL.</p></div>
+        </div>
+        <p className="fine">Devnet tokens have no real value. The mint and freeze authorities are revoked, so supply can never change. Smart contracts can have bugs; these have not had an independent audit.</p>
+      </section>
+
+      <section className="block oddex" id="oddex">
+        <div>
+          <p className="eyebrow">MEET THE ECOSYSTEM</p>
+          <h2>Put your MARCO<br />where your <em>mouth is.</em></h2>
+          <p className="lede">Will Marco be late? Will the trip actually happen? Oddex is the prediction market for the questions only your friends care about.</p>
+          <a className="button" href={ODDEX_URL}>Explore Oddex ↗</a>
+        </div>
+        <div className="mini-market" aria-hidden="true">
+          <small>FRIENDS ONLY ✳ EXAMPLE</small>
+          <h3>Will Marco be late to dinner?</h3>
+          <div className="meter"><i style={{ width: '67%' }} /></div>
+          <div className="meter-labels"><b>YES 67%</b><b>NO 33%</b></div>
+        </div>
+      </section>
+
+      <footer className="foot"><a className="brand" href="#top"><span className="spark">✺</span> MARCO</a><p>For the friends. For the plot.</p><small>Devnet only · not financial advice</small></footer>
+    </main>
+  );
+}
