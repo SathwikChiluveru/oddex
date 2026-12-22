@@ -96,6 +96,10 @@
           "writable": true
         },
         {
+          "name": "welcome_edition",
+          "writable": true
+        },
+        {
           "name": "welcome_tokens",
           "writable": true
         },

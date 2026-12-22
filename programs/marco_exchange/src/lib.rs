@@ -2,7 +2,7 @@
 use anchor_lang::solana_program::{instruction::{AccountMeta, Instruction}, program::{invoke, invoke_signed}, system_instruction};
 use anchor_lang::system_program;
 use anchor_spl::associated_token::{self, AssociatedToken, Create};
-use anchor_spl::token::{self, spl_token, Mint, Token, TokenAccount, Transfer};
+use anchor_spl::token::{self, Mint, Token, TokenAccount, Transfer};
 
 declare_id!("8pZ7xwH1oMdHsmLJPGzT1dduk5gFqBHfyZaTYunWbFFo");
 const SUPPLY: u64 = 1_000_000_000_000;
@@ -73,7 +73,8 @@ pub mod marco_exchange {
 fn to_units(lamports: u64) -> Result<u64> { lamports.checked_mul(UNITS_PER_LAMPORT).ok_or(error!(ExchangeError::Overflow)) }
 
 // Creates a 0-decimal NFT mint for this buyer, mints one token to them, writes Metaplex metadata
-// (not mutable), then revokes the mint authority. Every step is signed by the welcome_authority PDA.
+// (not mutable), then creates a master edition with max supply 0 (standard NFT, supply fixed at one).
+// Every step is signed by the welcome_authority PDA.
 fn mint_welcome_nft(ctx: &Context<Buy>) -> Result<()> {
     let user_key = ctx.accounts.user.key();
     let mint_key = ctx.accounts.welcome_mint.key();
@@ -86,14 +87,15 @@ fn mint_welcome_nft(ctx: &Context<Buy>) -> Result<()> {
     let (expected_metadata, _) = Pubkey::find_program_address(&[b"metadata", METAPLEX_TOKEN_METADATA.as_ref(), mint_key.as_ref()], &METAPLEX_TOKEN_METADATA);
     require_keys_eq!(ctx.accounts.welcome_metadata.key(), expected_metadata, ExchangeError::InvalidMint);
 
-    // 1. Allocate and initialize the mint (0 decimals, authority = welcome_authority PDA).
+    // 1. Allocate and initialize the mint (0 decimals). Mint and freeze authority start as the welcome_authority
+    // PDA: Metaplex requires a freeze authority to create a master edition; the edition then takes it over, as for standard NFTs.
     let mint_rent = Rent::get()?.minimum_balance(MINT_ACCOUNT_LEN as usize);
     system_program::create_account(CpiContext::new_with_signer(ctx.accounts.system_program.to_account_info(), system_program::CreateAccount {
         from: ctx.accounts.user.to_account_info(), to: ctx.accounts.welcome_mint.to_account_info(),
     }, &[mint_seeds]), mint_rent, MINT_ACCOUNT_LEN, &ctx.accounts.token_program.key())?;
     token::initialize_mint2(CpiContext::new(ctx.accounts.token_program.to_account_info(), token::InitializeMint2 {
         mint: ctx.accounts.welcome_mint.to_account_info(),
-    }), 0, &authority_key, None)?;
+    }), 0, &authority_key, Some(&authority_key))?;
 
     // 2. Create the buyer's token account and mint exactly one token to it.
     associated_token::create_idempotent(CpiContext::new(ctx.accounts.associated_token_program.to_account_info(), Create {
@@ -138,10 +140,36 @@ fn mint_welcome_nft(ctx: &Context<Buy>) -> Result<()> {
         ctx.accounts.metadata_program.to_account_info(),
     ], &[authority_seeds])?;
 
-    // 4. Revoke the mint authority so the NFT supply is fixed at one.
-    token::set_authority(CpiContext::new_with_signer(ctx.accounts.token_program.to_account_info(), token::SetAuthority {
-        account_or_mint: ctx.accounts.welcome_mint.to_account_info(), current_authority: ctx.accounts.welcome_authority.to_account_info(),
-    }, &[authority_seeds]), spl_token::instruction::AuthorityType::MintTokens, None)?;
+    // 4. Metaplex CreateMasterEditionV3 (discriminator 17) with max supply 0. This makes the token a
+    // standard NFT (wallets show it as a collectible) and fixes the supply at one: the edition PDA
+    // becomes the mint authority and can never print another copy.
+    let (expected_edition, _) = Pubkey::find_program_address(&[b"metadata", METAPLEX_TOKEN_METADATA.as_ref(), mint_key.as_ref(), b"edition"], &METAPLEX_TOKEN_METADATA);
+    require_keys_eq!(ctx.accounts.welcome_edition.key(), expected_edition, ExchangeError::InvalidMint);
+    let mut edition_data = vec![17u8];
+    edition_data.push(1); // max_supply: Some
+    edition_data.extend_from_slice(&0u64.to_le_bytes()); // max_supply = 0 (no prints)
+    let edition_ix = Instruction {
+        program_id: METAPLEX_TOKEN_METADATA,
+        accounts: vec![
+            AccountMeta::new(expected_edition, false),
+            AccountMeta::new(mint_key, false),
+            AccountMeta::new_readonly(authority_key, true),
+            AccountMeta::new_readonly(authority_key, true),
+            AccountMeta::new(user_key, true),
+            AccountMeta::new(expected_metadata, false),
+            AccountMeta::new_readonly(ctx.accounts.token_program.key(), false),
+            AccountMeta::new_readonly(system_program::ID, false),
+            AccountMeta::new_readonly(anchor_lang::solana_program::sysvar::rent::ID, false),
+        ],
+        data: edition_data,
+    };
+    invoke_signed(&edition_ix, &[
+        ctx.accounts.welcome_edition.to_account_info(), ctx.accounts.welcome_mint.to_account_info(),
+        ctx.accounts.welcome_authority.to_account_info(), ctx.accounts.user.to_account_info(),
+        ctx.accounts.welcome_metadata.to_account_info(), ctx.accounts.token_program.to_account_info(),
+        ctx.accounts.system_program.to_account_info(), ctx.accounts.rent.to_account_info(),
+        ctx.accounts.metadata_program.to_account_info(),
+    ], &[authority_seeds])?;
     Ok(())
 }
 
@@ -166,6 +194,8 @@ pub struct Buy<'info> {
     #[account(seeds = [b"welcome_authority"], bump)] pub welcome_authority: UncheckedAccount<'info>,
     /// CHECK: per-buyer welcome NFT mint, created in mint_welcome_nft on first buy only. Seeds are checked by Anchor.
     #[account(mut, seeds = [b"welcome_mint", user.key().as_ref()], bump)] pub welcome_mint: UncheckedAccount<'info>,
+    /// CHECK: Metaplex master edition PDA for the welcome NFT. Address is checked in mint_welcome_nft.
+    #[account(mut)] pub welcome_edition: UncheckedAccount<'info>,
     /// CHECK: buyer's token account for the welcome NFT. Address is checked in mint_welcome_nft.
     #[account(mut)] pub welcome_tokens: UncheckedAccount<'info>,
     /// CHECK: Metaplex metadata PDA for the welcome NFT. Address is checked in mint_welcome_nft.

@@ -37,6 +37,7 @@ export function buyKeys(programId, mint, user, state, vault, tokenAccount) {
     {pubkey:find([Buffer.from('holder'), user.toBuffer()]),isSigner:false,isWritable:true},
     {pubkey:find([Buffer.from('welcome_authority')]),isSigner:false,isWritable:false},
     {pubkey:welcomeMint,isSigner:false,isWritable:true},
+    {pubkey:find([Buffer.from('metadata'),METAPLEX_TOKEN_METADATA.toBuffer(),welcomeMint.toBuffer(),Buffer.from('edition')],METAPLEX_TOKEN_METADATA),isSigner:false,isWritable:true},
     {pubkey:associatedAddress(welcomeMint,user),isSigner:false,isWritable:true},
     {pubkey:find([Buffer.from('metadata'),METAPLEX_TOKEN_METADATA.toBuffer(),welcomeMint.toBuffer()],METAPLEX_TOKEN_METADATA),isSigner:false,isWritable:true},
     {pubkey:METAPLEX_TOKEN_METADATA,isSigner:false,isWritable:false},
