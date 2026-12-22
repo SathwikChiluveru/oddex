@@ -20,16 +20,20 @@ export default function Exchange() {
   const configured = Boolean(PROGRAM_ID && MINT);
 
   const typed = Number(amount);
-  const valid = /^\d*\.?\d+$/.test(amount) && typed > 0;
+  const decimals = (amount.split('.')[1] || '').length;
+  const precisionError = decimals > (buying ? 9 : 6);
+  const valid = /^\d*\.?\d+$/.test(amount) && typed > 0 && !precisionError;
   const receive = valid ? (buying ? typed * RATE : typed / RATE) : 0;
   const balance = buying ? sol : marco === null ? null : Number(marco);
   const maxAmount = balance === null ? 0 : buying ? Math.max(0, balance - FEE_BUFFER) : balance;
   const insufficient = valid && balance !== null && typed > (buying ? balance - FEE_BUFFER : balance);
+  const invalidSellStep = !buying && valid && parseUnits(amount, 6) % 10n !== 0n;
 
   function flip() { setSide(buying ? 'sell' : 'buy'); setAmount(''); setStatus(null); }
 
   async function submit() {
     setBusy(true); setStatus(null);
+    let signature;
     try {
       if (!provider) throw Error('Phantom was not found.');
       if (await connection.getGenesisHash() !== DEVNET_GENESIS) throw Error('The RPC endpoint is not Solana devnet.');
@@ -43,6 +47,11 @@ export default function Exchange() {
       const tokenAccount = associatedAddress(mint, user);
       const units = parseUnits(amount, buying ? 9 : 6);
       if (!buying && units % 10n !== 0n) throw Error('Sell MARCO in steps of 0.00001.');
+      if (!buying) {
+        const rent = await connection.getMinimumBalanceForRentExemption(stateInfo.data.length);
+        const available = BigInt(Math.max(0, stateInfo.lamports - rent));
+        if (units / 10n > available) throw Error('The exchange reserve cannot cover this redemption right now. Try a smaller amount or check back later.');
+      }
       const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('global:' + side)));
       const data = Buffer.alloc(16); data.set(hash.slice(0, 8)); data.writeBigUInt64LE(units, 8);
       const tx = new Transaction();
@@ -56,21 +65,31 @@ export default function Exchange() {
       const latest = await connection.getLatestBlockhash('confirmed');
       tx.recentBlockhash = latest.blockhash; tx.feePayer = user;
       const signed = await provider.signTransaction(tx);
-      const signature = await connection.sendRawTransaction(signed.serialize());
+      signature = await connection.sendRawTransaction(signed.serialize());
       const done = await connection.confirmTransaction({ ...latest, signature }, 'confirmed');
-      if (done.value.err) throw Error('The transaction failed on chain.');
+      if (done.value.err) {
+        setStatus({ kind: 'error', text: 'The transaction failed on chain. Check the transaction details before trying again.', signature });
+        return;
+      }
       setStatus({ kind: 'ok', text: buying ? `You bought ${fmt(receive)} MARCO.` : `You redeemed ${fmt(typed)} MARCO for ${fmt(receive, 9)} SOL.`, signature });
       setAmount(''); refresh();
     } catch (e) {
       const text = e?.message || 'Something went wrong.';
-      setStatus({ kind: 'error', text: /reject|cancel|denied/i.test(text) ? 'You cancelled the request in your wallet.' : text });
+      const friendly = /reject|cancel|denied/i.test(text)
+        ? 'You cancelled the request in your wallet. You can try again when ready.'
+        : /fetch|network|429|timeout/i.test(text)
+          ? 'Could not reach Solana devnet. Check your connection and try again.'
+          : text;
+      setStatus({ kind: 'error', text: signature ? 'Transaction submitted, but confirmation could not be verified. Check its status before trying again.' : friendly, signature });
     } finally { setBusy(false); }
   }
 
   let label = buying ? 'Buy MARCO' : 'Sell MARCO', action = submit, disabled = busy;
   if (!configured) { label = 'Exchange not configured'; disabled = true; }
   else if (!address) { label = 'Connect wallet'; action = connect; disabled = false; }
+  else if (precisionError) { label = `Use at most ${buying ? 9 : 6} decimal places`; disabled = true; }
   else if (!valid) { label = 'Enter an amount'; disabled = true; }
+  else if (invalidSellStep) { label = 'Sell in steps of 0.00001 MARCO'; disabled = true; }
   else if (insufficient) { label = `Not enough ${buying ? 'SOL' : 'MARCO'}`; disabled = true; }
   else if (busy) label = 'Waiting for wallet…';
 
@@ -78,33 +97,33 @@ export default function Exchange() {
   return (
     <div className="swap" id="swap">
       <div className="swap-head">
-        <div className="seg" role="tablist" aria-label="Trade direction">
-          <button role="tab" aria-selected={buying} className={buying ? 'on' : ''} onClick={() => !buying && flip()}>Buy</button>
-          <button role="tab" aria-selected={!buying} className={!buying ? 'on' : ''} onClick={() => buying && flip()}>Sell</button>
+        <div className="seg" role="group" aria-label="Trade direction">
+          <button aria-pressed={buying} className={buying ? 'on' : ''} onClick={() => !buying && flip()}>Buy</button>
+          <button aria-pressed={!buying} className={!buying ? 'on' : ''} onClick={() => buying && flip()}>Sell</button>
         </div>
         <span className="pill">Devnet · test tokens</span>
       </div>
 
-      <label className="field">
+      <div className="field">
         <span className="field-top"><span>You pay</span><span>Balance: {balance === null ? '—' : fmt(balance, buying ? 4 : 5)} {payUnit}</span></span>
         <span className="field-row">
           <input inputMode="decimal" placeholder="0.00" value={amount} aria-label="Amount to pay" onChange={e => { setAmount(e.target.value.replace(/[^0-9.]/g, '')); setStatus(null); }} />
           {address && <button type="button" className="max" onClick={() => setAmount(String(Math.floor(maxAmount * 1e5) / 1e5))}>MAX</button>}
           <strong>{payUnit}</strong>
         </span>
-      </label>
+      </div>
 
       <button type="button" className="flip" onClick={flip} aria-label="Reverse direction">⇅</button>
 
       <div className="field">
         <span className="field-top"><span>You receive</span><span>{buying ? `Balance: ${marco === null ? '—' : fmt(marco, 5)} MARCO` : ''}</span></span>
-        <span className="field-row"><output aria-label="Amount to receive">{receive ? fmt(receive, buying ? 2 : 9) : '0.00'}</output><strong>{getUnit}</strong></span>
+        <span className="field-row"><output aria-label="Amount to receive">{receive ? fmt(receive, buying ? 6 : 9) : '0.00'}</output><strong>{getUnit}</strong></span>
       </div>
 
       <dl className="quote">
         <div><dt>Rate</dt><dd>1 SOL = {fmt(RATE)} MARCO</dd></div>
         <div><dt>Exchange fee</dt><dd>0%</dd></div>
-        <div><dt>Network fee</dt><dd>~0.000005 SOL</dd></div>
+        <div><dt>Network fee</dt><dd>Varies · paid in SOL</dd></div>
       </dl>
 
       <button type="button" className="cta" disabled={disabled} onClick={action}>{label}</button>
@@ -112,7 +131,16 @@ export default function Exchange() {
       <div aria-live="polite">
         {status && <p className={`status ${status.kind}`}>{status.text}{status.signature && <> <a href={`https://explorer.solana.com/tx/${status.signature}?cluster=devnet`} target="_blank" rel="noreferrer">View transaction ↗</a></>}</p>}
       </div>
-      <p className="fine">Your wallet must be on <b>Devnet</b>. Need devnet SOL? Use a Solana devnet faucet. These tokens have no real value.</p>
+      <p className="fine">Devnet only · Test tokens have no real value. MAX reserves 0.01 SOL for fees and possible account rent.</p>
+      <details className="swap-help">
+        <summary>New to Devnet? Start here</summary>
+        <ol>
+          <li>Install Phantom, create a wallet, and enable its Devnet network.</li>
+          <li>Get test SOL from the <a href="https://faucet.solana.com/" target="_blank" rel="noreferrer">Solana faucet</a> using your wallet address.</li>
+          <li>Connect your wallet, enter an amount, then approve the transaction in Phantom.</li>
+        </ol>
+        <p>Creating your first MARCO token account requires a SOL rent deposit. Keep some test SOL for account setup and transaction fees.</p>
+      </details>
     </div>
   );
 }

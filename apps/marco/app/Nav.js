@@ -1,5 +1,6 @@
 'use client';
-import { useWallet, ODDEX_URL } from './Wallet';
+import { useWallet } from './Wallet';
+import { ODDEX_URL } from '../lib/oddex-url';
 
 const short = a => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const fmt = (n, d = 2) => Number(n).toLocaleString('en-US', { maximumFractionDigits: d });
@@ -12,7 +13,7 @@ export default function Nav() {
       <nav aria-label="Primary">
         <a href="#exchange">Exchange</a>
         <a href="#tokenomics">Tokenomics</a>
-        <a href={ODDEX_URL}>Oddex ↗</a>
+        {ODDEX_URL && <a href={ODDEX_URL}>Oddex ↗</a>}
       </nav>
       <div className="nav-wallet">
         {address ? (

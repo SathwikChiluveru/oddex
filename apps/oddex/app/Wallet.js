@@ -9,11 +9,19 @@ export const CONFIG = {
   rpc: process.env.NEXT_PUBLIC_SOLANA_RPC_URL || 'https://api.devnet.solana.com',
   programId: process.env.NEXT_PUBLIC_ODDEX_PROGRAM_ID,
   mint: process.env.NEXT_PUBLIC_MARCO_MINT,
-  marcoUrl: process.env.NEXT_PUBLIC_MARCO_URL || 'http://localhost:3000',
+  marcoUrl: process.env.NEXT_PUBLIC_MARCO_URL || (process.env.NODE_ENV === 'development' ? 'http://localhost:3000' : ''),
 };
 
 const WalletContext = createContext(null);
 export const useWallet = () => useContext(WalletContext);
+let browserSupabase = null;
+
+function getSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key || typeof window === 'undefined') return null;
+  if (!browserSupabase) browserSupabase = createClient(url, key);
+  return browserSupabase;
+}
 
 export function WalletProvider({ children }) {
   const [provider, setProvider] = useState(null);
@@ -22,10 +30,8 @@ export function WalletProvider({ children }) {
   const [session, setSession] = useState(null);
   const [notice, setNotice] = useState('');
   const connection = useMemo(() => new Connection(CONFIG.rpc, 'confirmed'), []);
-  const supabase = useMemo(() => {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    return url && key ? createClient(url, key) : null;
-  }, []);
+  const [supabase, setSupabase] = useState(null);
+  useEffect(() => { setSupabase(getSupabase()); }, []);
   const idlRef = useRef(null);
 
   // Phantom injects itself after load; look for it for ~20 seconds.

@@ -9,7 +9,6 @@ export const useWallet = () => useContext(WalletContext);
 export const RPC = process.env.NEXT_PUBLIC_SOLANA_RPC_URL || 'https://api.devnet.solana.com';
 export const PROGRAM_ID = process.env.NEXT_PUBLIC_MARCO_PROGRAM_ID;
 export const MINT = process.env.NEXT_PUBLIC_MARCO_MINT;
-export const ODDEX_URL = process.env.NEXT_PUBLIC_ODDEX_URL || 'http://localhost:3001';
 
 // Phantom injects itself after the page loads, so look for it for a few seconds.
 export function WalletProvider({ children }) {

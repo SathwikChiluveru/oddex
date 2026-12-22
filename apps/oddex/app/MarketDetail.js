@@ -1,8 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { useWallet } from './Wallet';
+import { useWallet, CONFIG } from './Wallet';
 import { useMarkets } from './Markets';
-import { phaseTone, titleOf, Countdown } from './MarketCard';
+import { phaseTone, Countdown } from './MarketCard';
 import { oddsPct, fmtMarco, toBaseUnits, estimatePayout, maxStake, timelineIndex, isJudge, shortAddr, RESULT_LABELS } from '../lib/chain.mjs';
 
 const STEPS = ['Draft', 'Betting', 'Voting', 'Challenge', 'Appeal', 'Resolved'];
@@ -23,6 +23,7 @@ export function useActions() {
       setResult({ ok: true, text: label, signature });
       reload(); refresh();
       setTimeout(() => { reload(); refresh(); }, 4000); // the public RPC can lag a poll behind
+      return true;
     } catch (e) {
       const text = e?.message || 'The action failed.';
       setResult({ ok: false, text: /reject|cancel|denied/i.test(text) ? 'You cancelled the request in your wallet.' : text });
@@ -55,13 +56,24 @@ export default function MarketDetail({ address: marketAddress, onClose, onGoCrea
   const market = markets.find(m => m.address === marketAddress);
 
   useEffect(() => {
-    const onKey = e => { if (e.key === 'Escape') onClose(); };
+    const previous = document.activeElement;
+    const drawer = document.querySelector('.drawer');
+    const focusable = () => [...drawer.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')];
+    (focusable()[0] || drawer).focus();
+    const onKey = e => {
+      if (e.key === 'Escape') { e.preventDefault(); onClose(); }
+      if (e.key !== 'Tab') return;
+      const items = focusable();
+      if (!items.length) { e.preventDefault(); drawer.focus(); return; }
+      if (e.shiftKey && (document.activeElement === items[0] || !drawer.contains(document.activeElement))) { e.preventDefault(); items[items.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === items[items.length - 1]) { e.preventDefault(); items[0].focus(); }
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => { window.removeEventListener('keydown', onKey); previous?.focus(); };
   }, [onClose]);
 
   if (!market) {
-    return (<><div className="scrim" onClick={onClose} /><aside className="drawer" role="dialog" aria-label="Market details"><div className="drawer-top"><span /><button className="close" onClick={onClose} aria-label="Close">×</button></div>{loading ? <div className="skeleton" style={{ height: 240 }} /> : <div className="empty"><h3>Market not found</h3><p>It may belong to a different token or not exist on devnet.</p></div>}</aside></>);
+    return (<><div className="scrim" onClick={onClose} /><aside className="drawer" role="dialog" aria-modal="true" tabIndex={-1} aria-label="Market details"><div className="drawer-top"><span /><button className="close" onClick={onClose} aria-label="Close">×</button></div>{loading ? <div className="skeleton" style={{ height: 240 }} /> : <div className="empty"><h3>Market not found</h3><p>It may belong to a different token or not exist on devnet.</p></div>}</aside></>);
   }
   const { account, phase, position } = market, odds = oddsPct(account), cap = maxStake(account);
   const staked = position ? BigInt(position.stakes[0].toString()) + BigInt(position.stakes[1].toString()) : 0n;
@@ -75,23 +87,23 @@ export default function MarketDetail({ address: marketAddress, onClose, onGoCrea
   const owed = claimable(account, position);
   const winningStake = position && phase.result && phase.result !== 3 ? BigInt(position.stakes[phase.result - 1].toString()) : 0n;
 
-  async function bet() { await run(`Bet placed: ${fmtMarco(units)} MARCO on ${side === 0 ? 'YES' : 'NO'}.`, client => client.placeBet(market.address, side, units, marcoAccount)); setAmount(''); }
+  async function bet() { if (await run(`Bet placed: ${fmtMarco(units)} MARCO on ${side === 0 ? 'YES' : 'NO'}.`, client => client.placeBet(market.address, side, units, marcoAccount))) setAmount(''); }
 
   return (
     <>
       <div className="scrim" onClick={onClose} />
-      <aside className="drawer" role="dialog" aria-label="Market details">
+      <aside className="drawer" role="dialog" aria-modal="true" tabIndex={-1} aria-label="Market details">
         <div className="drawer-top">
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><span className={`badge ${phaseTone(phase.key)}`}>{phase.label}</span>{judge && <span className="badge">You're a judge</span>}</div>
           <button className="close" onClick={onClose} aria-label="Close">×</button>
         </div>
-        <h2>{titleOf(market)}</h2>
-        {market.rules ? <p className="rules">{market.rules}</p> : <p className="hint">The question text is stored off-chain by its group. Sign in as a member to read it.</p>}
+        <h2>{market.question || 'Question unavailable'}</h2>
+        {!market.question ? <p className="hint">The question text is unavailable. Sign in to its group or ask the creator for the market details before betting.</p> : market.rules ? <p className="rules">{market.rules}</p> : <p className="hint">No additional rules are available for this market.</p>}
 
         <div className="timeline" aria-label="Market progress">{STEPS.map((s, i) => <div key={s} className={`step ${i < idx ? 'done' : i === idx ? 'now' : ''}`}>{s}</div>)}</div>
         {phase.nextDeadline && <p className="hint">Next deadline: <b><Countdown phase={phase} now={now} /></b> · {new Date(phase.nextDeadline * 1000).toLocaleString()}</p>}
 
-        <div className="odds"><span className="yes">YES {odds.yes}%</span><span className="no">NO {odds.no}%</span></div>
+        {odds.total === 0n ? <p className="hint">No bets yet. Odds appear after the first bet.</p> : <div className="odds"><span className="yes">YES {odds.yes}%</span><span className="no">NO {odds.no}%</span></div>}
         <div className={`bar ${odds.total === 0n ? 'idle' : ''}`} style={{ marginTop: 8 }}><i style={{ width: `${odds.yes}%` }} /></div>
         <div className="kv">
           <div><small>YES pool</small><b>{fmtMarco(account.pools[0])} MARCO</b></div>
@@ -103,18 +115,18 @@ export default function MarketDetail({ address: marketAddress, onClose, onGoCrea
         {phase.key === 'betting' && (
           <div className="card">
             <h4 style={{ marginBottom: 12 }}>Place a bet</h4>
-            {judge ? <p className="hint">Judges can't bet on markets they judge.</p> : !address ? <button className="btn btn-primary btn-block" onClick={connect}>Connect wallet to bet</button> : (
+            {!market.question ? <p className="hint">Betting is unavailable until the question can be displayed.</p> : judge ? <p className="hint">Judges can't bet on markets they judge.</p> : !address ? <button className="btn btn-primary btn-block" onClick={connect}>Connect wallet to bet</button> : (
               <>
                 <div className="side-toggle">
-                  <button className={`yes ${side === 0 ? 'on' : ''}`} onClick={() => setSide(0)}>YES</button>
-                  <button className={`no ${side === 1 ? 'on' : ''}`} onClick={() => setSide(1)}>NO</button>
+                  <button className={`yes ${side === 0 ? 'on' : ''}`} aria-pressed={side === 0} onClick={() => setSide(0)}>YES</button>
+                  <button className={`no ${side === 1 ? 'on' : ''}`} aria-pressed={side === 1} onClick={() => setSide(1)}>NO</button>
                 </div>
-                <label className="field">Amount (MARCO)
-                  <span className="amount-row"><input className="input" inputMode="decimal" placeholder="0.00" aria-label="Bet amount in MARCO" value={amount} onChange={e => setAmount(e.target.value)} /><button type="button" className="max" onClick={() => setAmount(fmtMarco(maxBet, 6).replace(/,/g, ''))}>MAX</button></span>
-                </label>
+                <div className="field"><label htmlFor="market-bet-amount">Amount (MARCO)</label>
+                  <span className="amount-row"><input id="market-bet-amount" className="input" inputMode="decimal" placeholder="0.00" value={amount} onChange={e => setAmount(e.target.value)} /><button type="button" className="max" onClick={() => setAmount(fmtMarco(maxBet, 6).replace(/,/g, ''))}>MAX</button></span>
+                </div>
                 <p className="hint">Balance {marco === null ? '…' : marco} MARCO · {fmtMarco(remaining)} MARCO left under your cap{units > 0n && !amountError ? <> · If {side === 0 ? 'YES' : 'NO'} wins you'd get ≈ <b>{fmtMarco(estimatePayout(account, side, units))}</b> MARCO</> : null}</p>
                 {amountError && <p className="hint" style={{ color: 'var(--bad)' }}>{amountError}</p>}
-                {marco !== null && Number(marco) === 0 && <p className="hint">You have no MARCO yet. <a style={{ color: 'var(--accent)', fontWeight: 700 }} href={process.env.NEXT_PUBLIC_MARCO_URL || 'http://localhost:3000'}>Get MARCO ↗</a></p>}
+                {marco !== null && Number(marco) === 0 && <p className="hint">You have no MARCO yet. {CONFIG.marcoUrl ? <a style={{ color: 'var(--accent)', fontWeight: 700 }} href={CONFIG.marcoUrl}>Get MARCO ↗</a> : 'Ask your group where to get devnet MARCO.'}</p>}
                 <button className="btn btn-primary btn-block" disabled={busy || !amount || Boolean(amountError) || units === 0n} onClick={bet}>{busy ? 'Waiting for wallet…' : `Bet ${amount || ''} on ${side === 0 ? 'YES' : 'NO'}`}</button>
               </>
             )}

@@ -57,7 +57,7 @@ export default function Home() {
           ))}
         </nav>
         <div className="side-foot">
-          <a href={CONFIG.marcoUrl}>Get MARCO ↗</a><br />
+          {CONFIG.marcoUrl && <><a href={CONFIG.marcoUrl}>Get MARCO ↗</a><br /></>}
           Friendly bets on Solana devnet.<br />Test tokens only. Play responsibly.
         </div>
       </aside>

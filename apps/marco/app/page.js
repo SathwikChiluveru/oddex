@@ -1,6 +1,6 @@
 import Exchange from './Exchange';
 import Stats from './Stats';
-import { ODDEX_URL } from './Wallet';
+import { ODDEX_URL } from '../lib/oddex-url';
 
 export default function Home() {
   return (
@@ -11,10 +11,10 @@ export default function Home() {
           <h1>IN MARCO<br /><em>WE TRUST.</em></h1>
           <p className="lede">A little currency for big predictions. Swap SOL for MARCO in one click, then put it where your mouth is on Oddex.</p>
           <div className="hero-actions">
-            <a className="button" href={ODDEX_URL}>Open Oddex ↗</a>
+            {ODDEX_URL && <a className="button" href={ODDEX_URL}>Open Oddex ↗</a>}
             <a className="textlink" href="#tokenomics">How it works ↓</a>
           </div>
-          <ul className="chips"><li>Fixed supply</li><li>0% fee</li><li>Redeem any time</li><li>Self-running</li></ul>
+          <ul className="chips"><li>Fixed supply</li><li>0% fee</li><li>Reserve-backed redemption</li><li>On-chain exchange</li></ul>
         </div>
         <div className="hero-card" id="exchange"><Exchange /></div>
       </section>
@@ -39,7 +39,7 @@ export default function Home() {
           <p className="eyebrow">MEET THE ECOSYSTEM</p>
           <h2>Put your MARCO<br />where your <em>mouth is.</em></h2>
           <p className="lede">Will Marco be late? Will the trip actually happen? Oddex is the prediction market for the questions only your friends care about.</p>
-          <a className="button" href={ODDEX_URL}>Explore Oddex ↗</a>
+          {ODDEX_URL ? <a className="button" href={ODDEX_URL}>Explore Oddex ↗</a> : <p className="fine">Oddex link is not configured for this deployment.</p>}
         </div>
         <div className="mini-market" aria-hidden="true">
           <small>FRIENDS ONLY ✳ EXAMPLE</small>
