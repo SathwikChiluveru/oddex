@@ -95,7 +95,7 @@ export default function MarketDetail({ address: marketAddress, onClose, onGoCrea
       <div className="scrim" onClick={onClose} />
       <aside className="drawer" role="dialog" aria-modal="true" tabIndex={-1} aria-label="Market details">
         <div className="drawer-top">
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><span className={`badge ${phaseTone(phase.key)}`}>{phase.label}</span>{judge && <span className="badge">You're a judge</span>}</div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><span className={`badge ${phaseTone(phase.key)}`}>{phase.label}</span>{phase.key === 'draft' && Number(account.bettingClosesAt) <= now && <span className="badge">Expired</span>}{judge && <span className="badge">You're a judge</span>}</div>
           <button className="close" onClick={onClose} aria-label="Close">×</button>
         </div>
         <h2>{marketLabel(market)}</h2>
@@ -105,13 +105,13 @@ export default function MarketDetail({ address: marketAddress, onClose, onGoCrea
         {STEP_HELP[idx] && <p className="hint">{STEPS[idx]}: {STEP_HELP[idx]}</p>}
         {phase.nextDeadline && <p className="hint">Next deadline: <b><Countdown phase={phase} now={now} /></b> · {new Date(phase.nextDeadline * 1000).toLocaleString()}</p>}
 
-        {odds.total === 0n ? <p className="hint">No bets yet. Odds appear after the first bet.</p> : <div className="odds"><span className="yes">YES {odds.yes}%</span><span className="no">NO {odds.no}%</span></div>}
-        {odds.total !== 0n && <div className="bar" style={{ marginTop: 8 }}><i style={{ width: `${odds.yes}%` }} /></div>}
+        {phase.key === 'draft' ? null : odds.total === 0n ? <p className="hint">No bets yet. Odds appear after the first bet.</p> : <div className="odds"><span className="yes">YES {odds.yes}%</span><span className="no">NO {odds.no}%</span></div>}
+        {phase.key !== 'draft' && odds.total !== 0n && <div className="bar" style={{ marginTop: 8 }}><i style={{ width: `${odds.yes}%` }} /></div>}
         <div className="kv">
-          <div><small>YES pool</small><b>{fmtMarco(account.pools[0])} MARCO</b></div>
-          <div><small>NO pool</small><b>{fmtMarco(account.pools[1])} MARCO</b></div>
-          <div><small>Stake cap per person</small><b>{fmtMarco(cap)} MARCO</b></div>
-          <div><small>Your stake</small><b>{position ? `${fmtMarco(position.stakes[0])} YES · ${fmtMarco(position.stakes[1])} NO` : '—'}</b></div>
+          {phase.key !== 'draft' && <div><small>YES pool</small><b>{fmtMarco(account.pools[0])} MARCO</b></div>}
+          {phase.key !== 'draft' && <div><small>NO pool</small><b>{fmtMarco(account.pools[1])} MARCO</b></div>}
+          {phase.key !== 'draft' && <div><small>Stake cap per person</small><b>{fmtMarco(cap)} MARCO</b></div>}
+          {phase.key !== 'draft' && <div><small>Your stake</small><b>{position ? `${fmtMarco(position.stakes[0])} YES · ${fmtMarco(position.stakes[1])} NO` : '—'}</b></div>}
         </div>
 
         {phase.key === 'betting' && (
@@ -134,10 +134,11 @@ export default function MarketDetail({ address: marketAddress, onClose, onGoCrea
             )}
           </div>
         )}
-        {phase.key === 'draft' && <div className="card"><p className="hint">Waiting for all six judges to accept and the creator to open the market. {judge ? 'Accept your role in the Judge tab.' : ''}</p></div>}
+        {phase.key === 'draft' && <div className="card"><p className="hint">{Number(account.bettingClosesAt) <= now ? 'Betting closed before all six judges accepted, so this market can no longer open.' : <>Waiting for all six judges to accept before betting can open. {judge ? 'Accept your role in the Judge tab.' : ''}</>}</p></div>}
         {['closed', 'voting', 'challenge', 'appeal'].includes(phase.key) && <div className="card"><p className="hint">{phase.key === 'closed' ? 'Betting has closed. Judges vote once the voting window opens.' : phase.key === 'voting' ? 'The judges are voting. A 2-of-3 majority decides the outcome.' : phase.key === 'challenge' ? 'An outcome was proposed. Participants may challenge it before this window ends.' : 'The outcome was challenged. The appeal judges are voting.'}</p></div>}
         {phase.action && (
           <div className="card">
+            {phase.key === 'finalize' && <p className="hint" style={{ marginBottom: 12 }}>Ready to finalize: all deadlines have passed. Anyone can finalize it to pay out.</p>}
             <p className="hint" style={{ marginBottom: 12 }}>{phase.action === 'propose' ? 'Voting is over. Anyone can propose the outcome — a settlement worker normally does this for you.' : 'All deadlines have passed. Anyone can finalize the market — a settlement worker normally does this for you.'}</p>
             {address ? <button className="btn btn-primary" disabled={busy} onClick={() => run(phase.action === 'propose' ? 'Outcome proposed.' : 'Market finalized.', client => client.advance(market.address, phase.action))}>{busy ? 'Waiting for wallet…' : phase.action === 'propose' ? 'Propose outcome' : 'Finalize market'}</button> : <button className="btn btn-primary" onClick={connect}>Connect wallet</button>}
           </div>

@@ -5,21 +5,23 @@ import { ODDEX_URL } from '../lib/oddex-url';
 export default function Home() {
   return (
     <main id="top">
+      <a className="skip-link" href="#exchange">Skip to exchange</a>
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow">THE CURRENCY OF YOUR CIRCLE ✳ LIVE ON SOLANA DEVNET</p>
+          <p className="eyebrow">THE CURRENCY OF YOUR CIRCLE <span aria-hidden="true">✳</span> LIVE ON SOLANA DEVNET</p>
           <h1>IN MARCO<br /><em>WE TRUST.</em></h1>
           <p className="lede">A little currency for big predictions. Swap SOL for MARCO with your wallet, then put it where your mouth is on Oddex.</p>
           <p className="lede-short">Swap SOL for MARCO, then bet it on Oddex.</p>
           <div className="hero-actions">
             {ODDEX_URL && <a className="button button-ghost" href={ODDEX_URL}>Open Oddex ↗</a>}
+            <a className="textlink" href="#tokenomics">Tokenomics ↓</a>
             <a className="textlink" href="#how">How it works ↓</a>
           </div>
         </div>
-        <div className="hero-card" id="exchange"><Exchange /></div>
+        <div className="hero-card" id="exchange"><Exchange /><p className="proof-row">Mint revoked · Fixed supply · Reserve-backed</p></div>
       </section>
 
-      <section className="ticker"><span>✳ MINT AUTHORITY REVOKED</span><span>✳ ON-CHAIN SOL RESERVE</span><span>✳ <a href="https://github.com/SathwikChiluveru/oddex" target="_blank" rel="noreferrer" style={{color:'inherit'}}>VIEW THE CODE</a></span><span>✳ REDEEM ANY TIME</span></section>
+      <section className="ticker"><span><span aria-hidden="true">✳</span> MINT AUTHORITY REVOKED</span><span><span aria-hidden="true">✳</span> ON-CHAIN SOL RESERVE</span><span><span aria-hidden="true">✳</span> <a href="https://github.com/SathwikChiluveru/oddex" target="_blank" rel="noreferrer" style={{color:'inherit'}}>VIEW THE CODE</a></span><span><span aria-hidden="true">✳</span> REDEEM AGAINST THE RESERVE</span></section>
 
       <section className="block" id="tokenomics">
         <p className="eyebrow">TOKENOMICS</p>
@@ -42,14 +44,14 @@ export default function Home() {
           {ODDEX_URL ? <a className="button" href={ODDEX_URL}>Explore Oddex ↗</a> : <p className="fine">Oddex link is not configured for this deployment.</p>}
         </div>
         <div className="mini-market" role="img" aria-label="Example Oddex market: Will Marco be late to dinner? YES 67%, NO 33%">
-          <small>FRIENDS ONLY ✳ EXAMPLE</small>
+          <small>FRIENDS ONLY <span aria-hidden="true">✳</span> EXAMPLE</small>
           <h3>Will Marco be late to dinner?</h3>
           <div className="meter"><i style={{ width: '67%' }} /></div>
           <div className="meter-labels"><b>YES 67%</b><b>NO 33%</b></div>
         </div>
       </section>
 
-      <footer className="foot"><a className="brand" href="#top"><span className="spark">✺</span> MARCO</a><p>For the friends. For the plot.</p><small>Devnet only · not financial advice</small></footer>
+      <footer className="foot"><a className="brand" href="#top"><span className="spark" aria-hidden="true">✺</span> MARCO</a><p>For the friends. For the plot.</p><small>Devnet only · not financial advice</small></footer>
     </main>
   );
 }

@@ -52,6 +52,7 @@
 .tb-steps li[aria-current="step"]{color:var(--tb-text);border-color:var(--tb-line);background:var(--tb-panel)}
 .tb-steps li[aria-current="step"] b{background:var(--tb-accent);color:var(--tb-ink);border-color:var(--tb-accent)}
 .tb-steps li.done b{background:#2b3525;color:var(--tb-accent)}
+.tb-step-count{display:none;font-size:13px;font-weight:600;color:var(--tb-text);margin:0}
 
 /* timeline preview */
 .tb-timeline{list-style:none;margin:0;padding:0;display:grid;gap:0}
@@ -128,6 +129,7 @@
   .tb-card{padding:16px}
   .tb-btn-sm,.tb-copy,.tb-link{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
   .tb-steps li span{display:none}.tb-steps li[aria-current="step"] span{display:inline}
+  .tb-step-count{display:block}
 }
 
 .tb-group-req { gap: 10px; }

@@ -30,7 +30,7 @@ export default function Exchange() {
   const insufficient = valid && balance !== null && typed > (buying ? balance - FEE_BUFFER : balance);
   const invalidSellStep = !buying && valid && (() => { try { return parseUnits(amount, 6) % 10n !== 0n; } catch { return false; } })();
   const malformed = amount !== '' && !/^\d*\.?\d*$/.test(amount);
-  const amountError = malformed ? 'Enter a number with only one decimal point.' : precisionError ? `Use at most ${buying ? 9 : 6} decimal places.` : invalidSellStep ? 'Sell in steps of 0.00001 MARCO.' : insufficient ? `Your ${buying ? 'SOL' : 'MARCO'} balance is too low for this amount.` : '';
+  const amountError = malformed ? 'Enter a number with only one decimal point.' : precisionError ? `Use at most ${buying ? 9 : 6} decimal places.` : invalidSellStep ? 'Sell in steps of 0.00001 MARCO.' : insufficient ? (buying && typed <= balance ? `Leave about ${FEE_BUFFER} SOL for fees. Max is ${fmt(Math.floor(maxAmount * 1e5) / 1e5, 5)}.` : `Your ${buying ? 'SOL' : 'MARCO'} balance is too low for this amount.`) : '';
 
   function flip() { setSide(buying ? 'sell' : 'buy'); setAmount(''); setStatus(null); }
 
@@ -123,12 +123,12 @@ export default function Exchange() {
       <button disabled={busy} type="button" className="flip" onClick={flip} aria-label="Reverse direction">⇅</button>
 
       <div className="field">
-        <span className="field-top"><span>You receive</span><span>{buying ? `Balance: ${marco === null ? '—' : fmt(marco, 5)} MARCO` : ''}</span></span>
-        <span className="field-row"><output aria-label="Amount to receive">{receive && !invalidSellStep ? fmt(receive, buying ? 6 : 9) : '0.00'}</output><strong>{getUnit}</strong></span>
+        <span className="field-top"><span>You receive</span><span>{`Balance: ${(buying ? marco : sol) == null ? '—' : fmt(buying ? marco : sol, buying ? 5 : 4)} ${getUnit}`}</span></span>
+        <span className="field-row"><output aria-label="Amount to receive">{receive && !invalidSellStep && !amountError ? fmt(receive, buying ? 6 : 9) : '0.00'}</output><strong>{getUnit}</strong></span>
       </div>
 
       <dl className="quote">
-        <div><dt>Rate</dt><dd>1 SOL = {fmt(RATE)} MARCO</dd></div>
+        <div><dt>Rate</dt><dd>{buying ? `1 SOL = ${fmt(RATE)} MARCO` : `1 MARCO = ${fmt(1 / RATE)} SOL`}</dd></div>
         <div><dt>Exchange fee</dt><dd>0%</dd></div>
         <div><dt>Network fee</dt><dd>Varies · paid in SOL</dd></div>
       </dl>

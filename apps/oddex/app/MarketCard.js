@@ -15,6 +15,7 @@ export default function MarketCard({ market, now, onOpen }) {
     <button className="market-card-muted" onClick={() => onOpen(market.address)} style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'space-between', width: '100%', padding: '8px 12px', background: 'transparent', border: '1px dashed var(--line, #444)', borderRadius: 10, color: 'inherit', opacity: 0.65, font: 'inherit', fontSize: 13, textAlign: 'left', cursor: 'pointer' }} aria-label={`Open market ${market.address.slice(0, 4)} ending ${market.address.slice(-4)}: no question text`}>
       <span>No question text · {market.address.slice(0, 4)}…{market.address.slice(-4)}</span>
       <span className={`badge ${phaseTone(phase.key)}`}>{phase.label}</span>
+      <span className="mc-action" aria-hidden="true">{phase.key === 'betting' ? 'Bet ›' : 'View ›'}</span>
     </button>
   );
   return (

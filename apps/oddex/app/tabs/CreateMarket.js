@@ -53,8 +53,10 @@ function MyMarkets({ onRecreate }) {
   }
 
   return (
-    <section className="tb-stack" aria-label="Markets I created">
-      <div className="tb-card-title"><h3>Markets you created</h3><button type="button" className="tb-btn tb-btn-sm" onClick={reload}>Refresh</button></div>
+    <details className="tb-details" aria-label="Markets I created">
+      <summary>Markets you created ({mine.length})</summary>
+      <div className="tb-stack">
+      <div className="tb-actions"><button type="button" className="tb-btn tb-btn-sm" onClick={reload}>Refresh</button></div>
       <Banner kind={banner?.kind}>{banner?.text}</Banner>
       {loading && !markets?.length ? <Skeleton rows={2} /> : error ? <Banner kind="err">Could not load markets. {friendlyError(error)}</Banner> : !mine.length ? (
         <div className="tb-empty"><h3>No markets yet</h3><p>Markets you create show up here while judges accept their roles, so you can open them for betting.</p></div>
@@ -90,7 +92,8 @@ function MyMarkets({ onRecreate }) {
           })}
         </div>
       )}
-    </section>
+      </div>
+    </details>
   );
 }
 
@@ -115,6 +118,7 @@ export default function CreateMarket() {
   const [error, setError] = useState('');
   const [done, setDone] = useState(null);
   const [restored, setRestored] = useState(false);
+  const [judgeTouched, setJudgeTouched] = useState(false); // set once a judge field is left with content
 
   // Persist the wizard (no keys or secrets) so switching tabs does not lose it.
   useEffect(() => {
@@ -173,7 +177,7 @@ export default function CreateMarket() {
     if (judges.some((other, j) => j !== i && other.trim() === t)) return 'Each judge must be a different wallet';
     return '';
   });
-  const stepError = [questionError || rulesError, stakeError || timelineError, judgeErrors.find(Boolean) ? 'Fix the highlighted judge addresses.' : '', ''][step];
+  const stepError = [questionError || rulesError, stakeError || timelineError, judgeErrors.find(Boolean) ? (judgeTouched && judges.some((t, i) => t.trim() && judgeErrors[i]) ? 'Fix the highlighted judge addresses.' : 'Add all six judge wallets.') : '', ''][step];
   const creatorIsJudge = judges.some(j => j.trim() === address);
 
   function setJudge(i, value) { setJudges(list => list.map((x, j) => (j === i ? value : x))); }
@@ -204,7 +208,7 @@ export default function CreateMarket() {
     finally { setBusy(false); }
   }
 
-  function reset() { clearWizard(); setDone(null); setStep(0); setQuestion(''); setRules(''); setJudges(Array(6).fill('')); setError(''); }
+  function reset() { clearWizard(); setDone(null); setStep(0); setQuestion(''); setRules(''); setJudges(Array(6).fill('')); setJudgeTouched(false); setError(''); }
   function clearForm() {
     reset(); setStake('25'); setBetting('1d'); setCustom(''); setGap('0'); setVoting('1h'); setChallenge('1h'); setAppeal('1h'); setGroupId('');
   }
@@ -252,6 +256,7 @@ export default function CreateMarket() {
     <div className="tb-wrap">
       <div className="tb-head"><div><h1>Create</h1><p>Ask a question, pick six judges, and let your friends bet on the answer.</p></div></div>
 
+      <p className="tb-step-count">Step {step + 1} of {STEPS.length}</p>
       <ol className="tb-steps" aria-label="Progress">
         {STEPS.map((name, i) => <li key={name} className={i < step ? 'done' : ''} aria-current={i === step ? 'step' : undefined}><b>{i < step ? '✓' : i + 1}</b><span>{name}</span></li>)}
       </ol>
@@ -315,7 +320,7 @@ export default function CreateMarket() {
                       <div className="tb-field" key={s.label}>
                         <span>{s.label}</span>
                         <div className="tb-inline">
-                          <input className="tb-input input" spellCheck={false} placeholder="Wallet address" value={text} onChange={e => setJudge(i, e.target.value)} aria-invalid={Boolean(text) && Boolean(judgeErrors[i])} aria-label={s.label} />
+                          <input className="tb-input input" spellCheck={false} placeholder="Wallet address" value={text} onChange={e => setJudge(i, e.target.value)} onBlur={() => { if (text.trim()) setJudgeTouched(true); }} aria-invalid={Boolean(text) && Boolean(judgeErrors[i])} aria-label={s.label} />
                           <button type="button" className="tb-btn tb-btn-sm" onClick={() => setJudge(i, address)} disabled={judges.includes(address)}>Use mine</button>
                         </div>
                         {text && judgeErrors[i] && <span className="tb-error-text">{judgeErrors[i]}</span>}
@@ -361,7 +366,7 @@ export default function CreateMarket() {
           </>
         )}
 
-        {step < 3 && stepError && (step === 0 ? (question || rules) : step === 2 ? judges.some(Boolean) : true) && <p className="tb-note tb-err" role="alert">{stepError}</p>}
+        {step < 3 && stepError && (step === 0 ? (question || rules) : step === 2 ? judgeTouched : true) && <p className="tb-note tb-err" role="alert">{stepError}</p>}
 
         <div className="tb-actions">
           {step > 0 && <button type="button" className="tb-btn" onClick={() => { setStep(step - 1); setError(''); }} disabled={busy}>Back</button>}

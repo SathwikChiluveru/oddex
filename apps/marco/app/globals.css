@@ -91,3 +91,17 @@ h1{font-size:clamp(52px,7.4vw,104px);line-height:.95;margin:22px 0}
 @media(max-width:560px){.hero{padding-top:24px;gap:24px}.hero h1{font-size:clamp(40px,11vw,52px);margin:12px 0}.hero .lede{font-size:16px;line-height:1.45;margin:0}.hero-actions{margin-top:16px}.hero .chips{margin-top:18px}.hero .chips li{font-size:12px;padding:5px 10px}}
 @media(max-width:560px){.hero{gap:16px;padding-top:16px}.hero .eyebrow,.hero .chips{display:none}.hero h1{font-size:40px;margin:0 0 8px}.hero-actions{margin-top:10px}.hero .lede{display:none}.hero-copy{display:contents}.hero h1{order:1;font-size:34px;line-height:1;margin:0}.hero-card{order:2}.hero-actions{order:3;margin-top:0}.hero{gap:12px;padding-top:12px;padding-bottom:40px}.nav nav{display:none}#exchange,#tokenomics,#how{scroll-margin-top:76px}}
 @media(min-width:561px){#exchange,#tokenomics,#how{scroll-margin-top:90px}}
+
+/* p2-p3 marco-touch */
+.stat span{font-size:12px}
+.pill,.swap .pill{font-size:12px}
+.mini-market small{font-size:12px}
+.wallet{min-height:44px;min-width:44px}
+.max{min-width:44px;min-height:44px}
+.ticker a,.swap-help a{display:inline-flex;align-items:center;min-height:44px}
+
+/* p2-p3 marco-hero */
+.skip-link{position:absolute;left:12px;top:-100px;z-index:30;display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:10px;background:var(--ink);color:#fff;font-weight:600;font-size:14px}
+.skip-link:focus{top:12px}
+.proof-row{display:none}
+@media(max-width:560px){.proof-row{display:block;margin:12px 0 0;font-size:11px;line-height:1.4;letter-spacing:.03em;font-weight:700;color:var(--ink);text-align:center;white-space:nowrap}}

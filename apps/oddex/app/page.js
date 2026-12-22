@@ -54,7 +54,7 @@ function WalletMenu({ address, marcoText, supabase, session, signIn, signOut, di
 
 export default function Home() {
   const { address, marco, connect, disconnect, session, supabase, signIn, signOut, notice, setNotice } = useWallet();
-  const { markets } = useMarkets();
+  const { markets, positionsLoaded } = useMarkets();
   const [{ tab, selected }, setRoute] = useState({ tab: 'discover', selected: '' });
 
   useEffect(() => {
@@ -69,7 +69,7 @@ export default function Home() {
 
   const mine = markets.filter(m => m.position).length;
   const judging = markets.filter(m => isJudge(m.account, address) && ['draft', 'voting'].includes(m.phase.key)).length;
-  const counts = { bets: mine, judge: judging };
+  const counts = { bets: positionsLoaded ? mine : 0, judge: judging };
   const current = TABS.find(t => t.id === tab);
 
   return (
@@ -95,11 +95,11 @@ export default function Home() {
           <a className="mobile-logo" href="#discover">odd<i>ex.</i></a>
           <span className="tb-spacer" />
           <span className="net net-mob">DEVNET</span>
-          <div className="tb-mob"><WalletMenu address={address} marcoText={marco === null ? '…' : Number(marco).toLocaleString('en-US', { maximumFractionDigits: 2 })} supabase={supabase} session={session} signIn={signIn} signOut={signOut} disconnect={disconnect} connect={connect} /></div>
+          <div className="tb-mob tb-mob-row">{address && <span className="bal tb-mob-bal" title="Your MARCO balance">{marco === null ? '…' : Number(marco).toLocaleString('en-US', { maximumFractionDigits: 2 })} <small>MARCO</small></span>}<WalletMenu address={address} marcoText={marco === null ? '…' : Number(marco).toLocaleString('en-US', { maximumFractionDigits: 2 })} supabase={supabase} session={session} signIn={signIn} signOut={signOut} disconnect={disconnect} connect={connect} /></div>
           <span className="net tb-desk">DEVNET</span>
           {address && <span className="bal tb-desk" title="Your MARCO balance">{marco === null ? '…' : Number(marco).toLocaleString('en-US', { maximumFractionDigits: 2 })} <small>MARCO</small></span>}
           {supabase && (session
-            ? <button className="chip on tb-desk" onClick={signOut} title="Sign out of your Oddex account"><i className="dot" />Signed in</button>
+            ? (address && <span className="tb-status tb-desk" role="status" title="Signed in to your Oddex account"><i className="dot" />Signed in</span>)
             : <button className="chip tb-desk" onClick={signIn} title="Sign in with your wallet to use friend groups"><i className="dot off" />Sign in</button>)}
           {address
             ? <button className="btn tb-desk" onClick={disconnect} title="Disconnect wallet"><i className="dot" />{shortAddr(address)}</button>

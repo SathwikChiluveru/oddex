@@ -9,7 +9,7 @@ export default function Nav() {
   const { address, marco, sol, connect, disconnect, notice } = useWallet();
   return (
     <header className="nav">
-      <a className="brand" href="#top"><span className="spark">✺</span> MARCO</a>
+      <a className="brand" href="#top"><span aria-hidden="true"><span className="spark">✺</span></span> MARCO</a>
       <nav aria-label="Primary">
         <a href="#exchange">Exchange</a>
         <a href="#tokenomics">Tokenomics</a>

@@ -12,6 +12,7 @@ const FILTERS = [
   ['draft', 'Drafts', m => m.phase.key === 'draft'],
   ['resolved', 'Resolved', m => m.phase.key === 'resolved'],
 ];
+const FILTER_HELP = { judging: 'In judging: betting has closed. Judges are voting, or the outcome is in its challenge or appeal window.' };
 
 export default function Discover({ onOpen, onCreate }) {
   const { markets, loading, positionsLoaded, error, reload, now } = useMarkets();
@@ -24,6 +25,8 @@ export default function Discover({ onOpen, onCreate }) {
     if (!positionsLoaded || m.position || (address && (m.account.creator?.toString() === address || isJudge(m.account, address)))) return false;
     return !m.question || (m.phase.key === 'resolved' && oddsPct(m.account).total === 0n);
   };
+  // Drafts are a creator-only workflow: the chip appears only once this wallet has created a market.
+  const hasCreated = !!address && markets.some(m => m.account.creator?.toString() === address);
   const archivedCount = useMemo(() => markets.filter(isArchived).length, [markets, address, positionsLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
   const visible = useMemo(() => showArchived ? markets : markets.filter(m => !isArchived(m)), [markets, showArchived, address, positionsLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = useMemo(() => {
@@ -45,7 +48,7 @@ export default function Discover({ onOpen, onCreate }) {
         </div>
       )}
       <div className="filters">
-        <div className="filter-options">{FILTERS.map(([id, label, test]) => <button key={id} className={`pill ${filter === id ? 'on' : ''}`} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label} {visible.length ? `· ${visible.filter(test).length}` : ''}</button>)}</div>
+        <div className="filter-options">{FILTERS.filter(([id]) => id !== 'draft' || hasCreated).map(([id, label, test]) => <button key={id} className={`pill ${filter === id ? 'on' : ''}`} title={FILTER_HELP[id]} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label} {visible.length ? `· ${visible.filter(test).length}` : ''}</button>)}</div>
         <span className="filter-scroll-hint">Swipe to see all filters</span>
         <input className="input search" placeholder="Search questions…" aria-label="Search markets" value={query} onChange={e => setQuery(e.target.value)} />
       </div>
@@ -62,7 +65,7 @@ export default function Discover({ onOpen, onCreate }) {
             : <button className="btn btn-primary" onClick={onCreate}>Create a market</button>}
         </div>
       ) : shown.length ? (
-        <div className="grid">{shown.map(m => <MarketCard key={m.address} market={m} now={now} onOpen={onOpen} />)}</div>
+        <div className="grid">{[...shown.filter(m => m.question), ...shown.filter(m => !m.question)].map(m => <MarketCard key={m.address} market={m} now={now} onOpen={onOpen} />)}</div>
       ) : (
         <div className="empty">
           <h3>{filter === 'betting' && !query ? 'No markets open for bets' : markets.length ? 'Nothing matches' : 'No markets yet'}</h3>

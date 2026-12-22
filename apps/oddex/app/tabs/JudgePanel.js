@@ -106,7 +106,7 @@ export default function JudgePanel() {
 
   return (
     <div className="tb-wrap">
-      <div className="tb-head"><div><h1>Judge</h1><p>Friends trust you to settle questions fairly. Accept the role, then vote when the time comes.</p></div><button type="button" className="tb-btn tb-btn-sm" onClick={reload}>Refresh</button></div>
+      <div className="tb-head"><div><h1>Judge</h1><p>Friends trust you to settle questions fairly. Accept the role, then vote when the time comes.</p><p>Judges vote YES, NO or INVALID once voting opens. Two of three matching votes decide the result. Judges can't bet on markets they judge.</p></div><button type="button" className="tb-btn tb-btn-sm" onClick={reload}>Refresh</button></div>
       {loading && !markets?.length ? <Skeleton rows={2} /> : error ? <Banner kind="err">Could not load markets. {friendlyError(error)}</Banner> : !items.length ? (
         <div className="tb-empty">
           <h3>You are not a judge on any market</h3>
