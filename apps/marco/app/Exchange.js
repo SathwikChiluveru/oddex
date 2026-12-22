@@ -28,6 +28,8 @@ export default function Exchange() {
   const maxAmount = balance === null ? 0 : buying ? Math.max(0, balance - FEE_BUFFER) : balance;
   const insufficient = valid && balance !== null && typed > (buying ? balance - FEE_BUFFER : balance);
   const invalidSellStep = !buying && valid && parseUnits(amount, 6) % 10n !== 0n;
+  const malformed = amount !== '' && !/^\d*\.?\d*$/.test(amount);
+  const amountError = malformed ? 'Enter a number with only one decimal point.' : precisionError ? `Use at most ${buying ? 9 : 6} decimal places.` : invalidSellStep ? 'Sell in steps of 0.00001 MARCO.' : insufficient ? `Your ${buying ? 'SOL' : 'MARCO'} balance is too low for this amount.` : '';
 
   function flip() { setSide(buying ? 'sell' : 'buy'); setAmount(''); setStatus(null); }
 
@@ -98,8 +100,8 @@ export default function Exchange() {
     <div className="swap" id="swap">
       <div className="swap-head">
         <div className="seg" role="group" aria-label="Trade direction">
-          <button aria-pressed={buying} className={buying ? 'on' : ''} onClick={() => !buying && flip()}>Buy</button>
-          <button aria-pressed={!buying} className={!buying ? 'on' : ''} onClick={() => buying && flip()}>Sell</button>
+          <button disabled={busy} aria-pressed={buying} className={buying ? 'on' : ''} onClick={() => !buying && flip()}>Buy</button>
+          <button disabled={busy} aria-pressed={!buying} className={!buying ? 'on' : ''} onClick={() => buying && flip()}>Sell</button>
         </div>
         <span className="pill">Devnet · test tokens</span>
       </div>
@@ -107,13 +109,14 @@ export default function Exchange() {
       <div className="field">
         <span className="field-top"><span>You pay</span><span>Balance: {balance === null ? '—' : fmt(balance, buying ? 4 : 5)} {payUnit}</span></span>
         <span className="field-row">
-          <input inputMode="decimal" placeholder="0.00" value={amount} aria-label="Amount to pay" onChange={e => { setAmount(e.target.value.replace(/[^0-9.]/g, '')); setStatus(null); }} />
-          {address && <button type="button" className="max" onClick={() => setAmount(String(Math.floor(maxAmount * 1e5) / 1e5))}>MAX</button>}
+          <input disabled={busy} inputMode="decimal" placeholder="0.00" value={amount} aria-label="Amount to pay" aria-invalid={Boolean(amountError)} aria-describedby={amountError ? 'amount-error' : undefined} onChange={e => { setAmount(e.target.value.replace(/[^0-9.]/g, '')); setStatus(null); }} />
+          {address && <button disabled={busy} type="button" className="max" onClick={() => setAmount(String(Math.floor(maxAmount * 1e5) / 1e5))}>MAX</button>}
           <strong>{payUnit}</strong>
         </span>
       </div>
+      {amountError && <p id="amount-error" className="status error" role="alert">{amountError}</p>}
 
-      <button type="button" className="flip" onClick={flip} aria-label="Reverse direction">⇅</button>
+      <button disabled={busy} type="button" className="flip" onClick={flip} aria-label="Reverse direction">⇅</button>
 
       <div className="field">
         <span className="field-top"><span>You receive</span><span>{buying ? `Balance: ${marco === null ? '—' : fmt(marco, 5)} MARCO` : ''}</span></span>

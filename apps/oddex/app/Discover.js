@@ -21,7 +21,7 @@ export default function Discover({ onOpen, onCreate }) {
   const unavailableCount = markets.filter(m => !m.question).length;
   const shown = useMemo(() => {
     const test = FILTERS.find(f => f[0] === filter)[2], q = query.trim().toLowerCase();
-    return markets.filter(m => (showUnavailable || m.question) && test(m) && (!q || titleOf(m).toLowerCase().includes(q) || m.address.toLowerCase().startsWith(q)));
+    return markets.filter(m => (showUnavailable || m.question) && test(m) && (!q || titleOf(m).toLowerCase().includes(q) || m.address.toLowerCase().includes(q)));
   }, [markets, filter, query, showUnavailable]);
   return (
     <>
@@ -51,8 +51,9 @@ export default function Discover({ onOpen, onCreate }) {
         <div className="grid">{shown.map(m => <MarketCard key={m.address} market={m} now={now} onOpen={onOpen} />)}</div>
       ) : (
         <div className="empty">
-          <h3>{filter === 'betting' && !query ? 'No markets open for bets' : !showUnavailable && unavailableCount === markets.length && !query && filter === 'all' ? 'No questions available' : markets.length ? 'Nothing matches' : 'No markets yet'}</h3>
+          <h3>{filter === 'betting' && !query ? 'No markets open for bets' : !showUnavailable && markets.length > 0 && unavailableCount === markets.length && !query && filter === 'all' ? 'No questions available' : markets.length ? 'Nothing matches' : 'No markets yet'}</h3>
           <p>{!showUnavailable && unavailableCount === markets.length && markets.length > 0 && !query && filter === 'all' ? 'Create a market for your friends, or show unavailable markets for their settlement details.' : filter === 'betting' && !query ? 'Start a new market for your friend group.' : markets.length ? 'Try another filter or search.' : 'Be the first: create a market for your friend group.'}</p>
+          {(query || filter !== 'all') && <button className="btn btn-ghost" onClick={() => { setFilter('all'); setQuery(''); }}>Clear filters and search</button>}
           {(!markets.length || (filter === 'betting' && !query) || (!showUnavailable && unavailableCount === markets.length && !query && filter === 'all')) && <button className="btn btn-primary" onClick={onCreate}>Create a market</button>}
         </div>
       )}
