@@ -7,7 +7,8 @@ import { isJudge, oddsPct } from '../lib/chain.mjs';
 
 const FILTERS = [
   ['all', 'All', () => true],
-  ['betting', 'Open for bets', m => m.phase.key === 'betting'],
+  // Betting is blocked without question text, so only bettable markets count as open.
+  ['betting', 'Open for bets', m => m.phase.key === 'betting' && !!m.question],
   ['judging', 'In judging', m => ['closed', 'voting', 'proposal', 'challenge', 'appeal', 'finalize'].includes(m.phase.key)],
   ['draft', 'Drafts', m => m.phase.key === 'draft'],
   ['resolved', 'Resolved', m => m.phase.key === 'resolved'],
