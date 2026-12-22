@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { PublicKey, SystemProgram, Transaction, TransactionInstruction } from '@solana/web3.js';
 import { Buffer } from 'buffer';
-import { TOKEN_PROGRAM_ID, associatedAddress, createAssociatedAccount, parseUnits } from '../lib/exchange.mjs';
+import { TOKEN_PROGRAM_ID, associatedAddress, createAssociatedAccount, parseUnits, buyKeys } from '../lib/exchange.mjs';
 import { useWallet, PROGRAM_ID, MINT } from './Wallet';
 
 const DEVNET_GENESIS = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
@@ -59,12 +59,13 @@ export default function Exchange() {
       const data = Buffer.alloc(16); data.set(hash.slice(0, 8)); data.writeBigUInt64LE(units, 8);
       const tx = new Transaction();
       if (buying && !(await connection.getAccountInfo(tokenAccount))) tx.add(createAssociatedAccount(user, tokenAccount, user, mint));
-      tx.add(new TransactionInstruction({ programId: program, data, keys: [
+      const keys = buying ? buyKeys(program, mint, user, state, vault, tokenAccount) : [
         { pubkey: user, isSigner: true, isWritable: true }, { pubkey: mint, isSigner: false, isWritable: false },
         { pubkey: state, isSigner: false, isWritable: true }, { pubkey: vault, isSigner: false, isWritable: true },
         { pubkey: tokenAccount, isSigner: false, isWritable: true }, { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
         { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
-      ] }));
+      ];
+      tx.add(new TransactionInstruction({ programId: program, data, keys }));
       const latest = await connection.getLatestBlockhash('confirmed');
       tx.recentBlockhash = latest.blockhash; tx.feePayer = user;
       setPhase('Approve in your wallet…');

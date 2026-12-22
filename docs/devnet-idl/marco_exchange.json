@@ -43,12 +43,10 @@
           "name": "token_program"
         },
         {
-          "name": "system_program",
-          "address": "11111111111111111111111111111111"
+          "name": "system_program"
         },
         {
-          "name": "rent",
-          "address": "SysvarRent111111111111111111111111111111111"
+          "name": "rent"
         }
       ],
       "args": []
@@ -87,11 +85,38 @@
           "writable": true
         },
         {
+          "name": "holder",
+          "writable": true
+        },
+        {
+          "name": "welcome_authority"
+        },
+        {
+          "name": "welcome_mint",
+          "writable": true
+        },
+        {
+          "name": "welcome_tokens",
+          "writable": true
+        },
+        {
+          "name": "welcome_metadata",
+          "writable": true
+        },
+        {
+          "name": "metadata_program"
+        },
+        {
           "name": "token_program"
         },
         {
-          "name": "system_program",
-          "address": "11111111111111111111111111111111"
+          "name": "associated_token_program"
+        },
+        {
+          "name": "system_program"
+        },
+        {
+          "name": "rent"
         }
       ],
       "args": [
@@ -138,8 +163,7 @@
           "name": "token_program"
         },
         {
-          "name": "system_program",
-          "address": "11111111111111111111111111111111"
+          "name": "system_program"
         }
       ],
       "args": [
@@ -163,6 +187,19 @@
         104,
         50
       ]
+    },
+    {
+      "name": "Holder",
+      "discriminator": [
+        37,
+        121,
+        1,
+        40,
+        55,
+        46,
+        199,
+        157
+      ]
     }
   ],
   "types": [
@@ -178,6 +215,22 @@
           {
             "name": "outstanding",
             "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Holder",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "welcomed",
+            "type": "bool"
           },
           {
             "name": "bump",

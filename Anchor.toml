@@ -3,7 +3,7 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-marco_exchange = "Fg6PaFpoGXkYsidMpWxTWqkZ7FEfcYkgMQHGW8DkM6p"
+marco_exchange = "8pZ7xwH1oMdHsmLJPGzT1dduk5gFqBHfyZaTYunWbFFo"
 
 [provider]
 cluster = "Localnet"
