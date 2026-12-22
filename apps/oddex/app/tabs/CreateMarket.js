@@ -34,13 +34,14 @@ function Chips({ label, value, options, onChange }) {
   );
 }
 
-function MyMarkets() {
+function MyMarkets({ onRecreate }) {
   const { address, getClient } = useWallet();
   const { markets, loading, error, reload } = useMarkets();
   const now = useNow();
   const [busy, setBusy] = useState('');
   const [banner, setBanner] = useState(null);
-  const mine = (markets || []).filter(m => m.account.creator.toString() === address);
+  const isExpired = m => !m.account.open && now >= num(m.account.bettingClosesAt) && num(m.account.result) === 0;
+  const mine = (markets || []).filter(m => m.account.creator.toString() === address).sort((x, y) => Number(isExpired(x)) - Number(isExpired(y)));
 
   async function open(m) {
     setBusy(m.address.toString()); setBanner(null);
@@ -77,6 +78,7 @@ function MyMarkets() {
                 {a.open && <div className="tb-meta"><span>Betting closes {formatWhen(closes)}</span><span>Max stake {unitsToMarco(a.maxStake)} MARCO</span></div>}
                 {expired && <div className="tb-meta"><span>Judges did not finish accepting before betting closed. Create the market again with a longer lead time.</span></div>}
                 <div className="tb-actions">
+                  {expired && <button type="button" className="tb-btn tb-btn-primary btn btn-primary" onClick={() => onRecreate?.(m)}>Recreate</button>}
                   {!a.open && !expired && <button type="button" className="tb-btn tb-btn-primary btn btn-primary" disabled={!ready || busy === addr} onClick={() => open(m)}>{busy === addr ? 'Opening…' : ready ? 'Open market' : 'Waiting for judges'}</button>}
                   <a className="tb-link" href={explorerAddr(addr)} target="_blank" rel="noreferrer">Explorer ↗</a>
                   <CopyButton text={addr} label="Copy address" />
@@ -173,6 +175,10 @@ export default function CreateMarket() {
   }
 
   function reset() { setDone(null); setStep(0); setQuestion(''); setRules(''); setJudges(Array(6).fill('')); setError(''); }
+  function recreate(m) {
+    reset(); setQuestion(m?.question || ''); setRules(m?.rules || '');
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   if (!address) return <div className="tb-wrap"><div className="tb-head"><h1>Create</h1></div><ConnectPrompt title="Connect to create a market" body="You will sign one transaction on devnet. It costs a small amount of devnet SOL for fees and account rent." /></div>;
 
@@ -196,7 +202,7 @@ export default function CreateMarket() {
           </ol>
           <div className="tb-actions"><button type="button" className="tb-btn" onClick={reset}>Create another market</button></div>
         </div>
-        <MyMarkets />
+        <MyMarkets onRecreate={recreate} />
       </div>
     );
   }
@@ -315,7 +321,7 @@ export default function CreateMarket() {
         </div>
       </div>
 
-      <MyMarkets />
+      <MyMarkets onRecreate={recreate} />
     </div>
   );
 }

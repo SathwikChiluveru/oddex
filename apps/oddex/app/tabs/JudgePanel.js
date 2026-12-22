@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useWallet } from '../Wallet';
 import { useMarkets } from '../Markets';
+import { marketLabel } from '../../lib/chain.mjs';
 import { Banner, ConnectPrompt, Skeleton, VOTE_LABELS, RESULT_TEXT, duration, explorerAddr, explorerTx, formatWhen, friendlyError, keyStrings, num, shortAddr, unitsToMarco, useNow } from './helpers';
 import './tabs.css';
 
@@ -68,7 +69,7 @@ function Card({ item, address, now, onDone }) {
   return (
     <article className={`tb-item ${info.state === 'action' ? 'action' : ''}`}>
       <div className="tb-item-top">
-        <h4>{m.question || `Untitled market ${shortAddr(addr)}`}</h4>
+        <h4>{marketLabel(m)}</h4>
         <span className={`tb-badge ${info.appeal ? 'warn' : 'accent'}`}>{info.role} {info.seat + 1}</span>
       </div>
       {m.rules && <div className="tb-desc"><span className="tb-label">Resolution rules</span><p>{m.rules}</p></div>}

@@ -46,8 +46,8 @@ export default function Stats() {
   ];
   return (
     <>
-      <div className="stat-grid" style={{ position: 'relative' }}><em style={{ position: 'absolute', top: -22, right: 0, fontStyle: 'normal', fontSize: 10.5, letterSpacing: '.08em', fontWeight: 600, opacity: .6, border: '1px solid currentColor', borderRadius: 4, padding: '1px 6px' }}>DEVNET</em>{cards.map(([k, v, s]) => <div className="stat" key={k}><span>{k}</span><strong>{v}</strong><small>{s}</small></div>)}</div>
-      <p className="live">{failed ? 'Live numbers are unavailable right now (the public RPC may be busy).' : data ? 'Live from Solana devnet, refreshed every 30 seconds. These are devnet test numbers; mainnet figures would differ.' : 'Loading live numbers…'}</p>
+      <div className="stat-grid">{cards.map(([k, v, s]) => <div className="stat" key={k}><span>{k}</span><strong>{v}</strong><small>{s}</small></div>)}</div>
+      <p className="live"><em className="devnet-tag">DEVNET</em> {failed ? 'Live numbers are unavailable right now (the public RPC may be busy).' : data ? 'Live from Solana devnet, refreshed every 30 seconds. These are devnet test numbers; mainnet figures would differ.' : 'Loading live numbers…'}</p>
       {addresses && (
         <ul className="addresses">
           <li><span>Exchange program</span><a href={EXPLORER('address', addresses.program)} target="_blank" rel="noreferrer">{addresses.program.toString()}</a></li>

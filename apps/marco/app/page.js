@@ -10,6 +10,7 @@ export default function Home() {
           <p className="eyebrow">THE CURRENCY OF YOUR CIRCLE ✳ LIVE ON SOLANA DEVNET</p>
           <h1>IN MARCO<br /><em>WE TRUST.</em></h1>
           <p className="lede">A little currency for big predictions. Swap SOL for MARCO with your wallet, then put it where your mouth is on Oddex.</p>
+          <p className="lede-short">Swap SOL for MARCO, then bet it on Oddex.</p>
           <div className="hero-actions">
             {ODDEX_URL && <a className="button button-ghost" href={ODDEX_URL}>Open Oddex ↗</a>}
             <a className="textlink" href="#how">How it works ↓</a>
@@ -18,7 +19,7 @@ export default function Home() {
         <div className="hero-card" id="exchange"><Exchange /></div>
       </section>
 
-      <section className="ticker"><span>✳ MINT AUTHORITY REVOKED</span><span>✳ FIXED SUPPLY</span><span>✳ 0% EXCHANGE FEE</span><span>✳ REDEEM ANY TIME</span></section>
+      <section className="ticker"><span>✳ MINT AUTHORITY REVOKED</span><span>✳ ON-CHAIN SOL RESERVE</span><span>✳ <a href="https://github.com/SathwikChiluveru/oddex" target="_blank" rel="noreferrer" style={{color:'inherit'}}>VIEW THE CODE</a></span><span>✳ REDEEM ANY TIME</span></section>
 
       <section className="block" id="tokenomics">
         <p className="eyebrow">TOKENOMICS</p>

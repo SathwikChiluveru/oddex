@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { PublicKey } from '@solana/web3.js';
-import { sha256, questionHashFor, phaseOf, fmtMarco, toBaseUnits, ataFor, isJudge, judgeRole, fmtCountdown, oddsPct, estimatePayout, mintOffset, RESULT_LABELS } from './chain.mjs';
+import { sha256, questionHashFor, phaseOf, fmtMarco, toBaseUnits, ataFor, isJudge, judgeRole, fmtCountdown, oddsPct, estimatePayout, mintOffset, RESULT_LABELS, marketLabel } from './chain.mjs';
 
 const base = { open: true, result: 0, proposed: 0, challenged: false, bettingClosesAt: 100, votingOpensAt: 200, votingClosesAt: 300, challengeClosesAt: 400, appealClosesAt: 500 };
 
@@ -58,4 +58,8 @@ test('odds, payout and countdown', () => {
 test('mintOffset reads the real IDL layout', () => {
   const idl = JSON.parse(readFileSync(new URL('../public/oddex-market-idl.json', import.meta.url), 'utf8'));
   assert.equal(mintOffset(idl), 40);
+});
+test('marketLabel uses the question, else a short address label', () => {
+  assert.equal(marketLabel({ question: 'Will it rain?', address: 'x' }), 'Will it rain?');
+  assert.equal(marketLabel({ question: null, address: '4d9BabcdefghijklmnopqrstuvwxyzAB5cZG' }), 'Market 4d9B…5cZG (no question text)');
 });

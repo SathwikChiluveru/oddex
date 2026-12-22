@@ -14,18 +14,18 @@ const FILTERS = [
 ];
 
 export default function Discover({ onOpen, onCreate }) {
-  const { markets, loading, error, reload, now } = useMarkets();
+  const { markets, loading, positionsLoaded, error, reload, now } = useMarkets();
   const { session, supabase, signIn, address } = useWallet();
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [showArchived, setShowArchived] = useState(false);
   // Archived: resolved with no stake, or no question text, unless the user has a stake or role in it.
   const isArchived = m => {
-    if (m.position || (address && (m.account.creator?.toString() === address || isJudge(m.account, address)))) return false;
+    if (!positionsLoaded || m.position || (address && (m.account.creator?.toString() === address || isJudge(m.account, address)))) return false;
     return !m.question || (m.phase.key === 'resolved' && oddsPct(m.account).total === 0n);
   };
-  const archivedCount = useMemo(() => markets.filter(isArchived).length, [markets, address]); // eslint-disable-line react-hooks/exhaustive-deps
-  const visible = useMemo(() => showArchived ? markets : markets.filter(m => !isArchived(m)), [markets, showArchived, address]); // eslint-disable-line react-hooks/exhaustive-deps
+  const archivedCount = useMemo(() => markets.filter(isArchived).length, [markets, address, positionsLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
+  const visible = useMemo(() => showArchived ? markets : markets.filter(m => !isArchived(m)), [markets, showArchived, address, positionsLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = useMemo(() => {
     const test = FILTERS.find(f => f[0] === filter)[2], q = query.trim().toLowerCase();
     return visible.filter(m => test(m) && (!q || titleOf(m).toLowerCase().includes(q) || m.address.toLowerCase().includes(q)));
@@ -49,7 +49,7 @@ export default function Discover({ onOpen, onCreate }) {
         <span className="filter-scroll-hint">Swipe to see all filters</span>
         <input className="input search" placeholder="Search questions…" aria-label="Search markets" value={query} onChange={e => setQuery(e.target.value)} />
       </div>
-      {archivedCount > 0 && <div className="archive-bar"><button className="pill" aria-pressed={showArchived} onClick={() => setShowArchived(v => !v)}>{showArchived ? `Hide archived (${archivedCount})` : `Show archived (${archivedCount})`}</button><span>Archived: older test markets without question text, and resolved markets with no bets. Counts above include {showArchived ? 'archived markets' : 'only non-archived markets'}.</span></div>}
+      {archivedCount > 0 && <div className="archive-bar"><button className="pill" aria-pressed={showArchived} onClick={() => setShowArchived(v => !v)}>{showArchived ? `Hide archived (${archivedCount})` : `Show archived (${archivedCount})`}</button><span>Archived: older test markets and resolved markets with no bets.<span className="archive-long"> Counts exclude {archivedCount} archived {archivedCount === 1 ? 'market' : 'markets'}.</span></span></div>}
       {error && <div className="notice err" role="status">{error}</div>}
       {loading && !markets.length ? (
         <div className="grid">{[0, 1, 2].map(i => <div key={i} className="skeleton" style={{ height: 190 }} />)}</div>

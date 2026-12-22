@@ -14,6 +14,7 @@ export function MarketsProvider({ children }) {
   const { getReadProgram, supabase, session, address } = useWallet();
   const [raw, setRaw] = useState([]);
   const [positions, setPositions] = useState({});
+  const [positionsFor, setPositionsFor] = useState(undefined); // wallet the loaded positions belong to
   const [metadata, setMetadata] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -42,6 +43,7 @@ export function MarketsProvider({ children }) {
         accounts.forEach((item, i) => { if (found[i]) next[item.publicKey.toString()] = found[i]; });
         setPositions(next);
       } else setPositions({});
+      setPositionsFor(address || null);
       fails.current = 0; setError(''); void anchor;
     } catch (e) {
       fails.current += 1;
@@ -74,6 +76,7 @@ export function MarketsProvider({ children }) {
     return { address: key, account, phase: phaseOf(account, nowSec), question: text?.question ?? null, rules: text?.rules ?? null, position: positions[key] ?? null };
   }).sort((a, b) => ORDER[a.phase.key] - ORDER[b.phase.key] || Number(b.account.bettingClosesAt) - Number(a.account.bettingClosesAt)), [raw, metadata, positions, nowSec]);
 
-  const value = { markets, loading, error, reload, now: nowSec };
+  const positionsLoaded = positionsFor !== undefined && positionsFor === (address || null);
+  const value = { markets, loading, positionsLoaded, error, reload, now: nowSec };
   return <MarketsContext.Provider value={value}>{children}</MarketsContext.Provider>;
 }

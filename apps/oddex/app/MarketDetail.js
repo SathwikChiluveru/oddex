@@ -3,9 +3,10 @@ import { useEffect, useState } from 'react';
 import { useWallet, CONFIG } from './Wallet';
 import { useMarkets } from './Markets';
 import { phaseTone, Countdown } from './MarketCard';
-import { oddsPct, fmtMarco, toBaseUnits, estimatePayout, maxStake, timelineIndex, isJudge, shortAddr, RESULT_LABELS } from '../lib/chain.mjs';
+import { oddsPct, fmtMarco, toBaseUnits, estimatePayout, maxStake, timelineIndex, isJudge, shortAddr, marketLabel, RESULT_LABELS } from '../lib/chain.mjs';
 
 const STEPS = ['Draft', 'Betting', 'Voting', 'Challenge', 'Appeal', 'Resolved'];
+const STEP_HELP = ['Market is being set up and is not open for bets yet.', 'Pick a side until betting closes.', 'The 3 judges vote YES, NO or INVALID; 2 of 3 decide.', 'Anyone with a stake can dispute the result before this window ends.', 'A second panel of 3 judges re-votes.', 'Anyone can finalize; payouts unlock after.'];
 export const explorerTx = sig => `https://explorer.solana.com/tx/${sig}?cluster=devnet`;
 export const explorerAddr = key => `https://explorer.solana.com/address/${key}?cluster=devnet`;
 
@@ -83,7 +84,7 @@ export default function MarketDetail({ address: marketAddress, onClose, onGoCrea
   const judge = isJudge(account, address);
   let units = 0n, amountError = '';
   if (amount) { try { units = toBaseUnits(amount); if (units === 0n) amountError = 'Enter more than 0.'; else if (units > remaining) amountError = `Over your cap (${fmtMarco(remaining)} MARCO left).`; else if (balance !== null && units > balance) amountError = 'Not enough MARCO.'; } catch (e) { amountError = e.message; } }
-  const idx = timelineIndex(phase);
+  const idx = phase.key === 'finalize' ? 5 : timelineIndex(phase); // ready to finalize: every earlier stage is done, Resolved is next
   const owed = claimable(account, position);
   const winningStake = position && phase.result && phase.result !== 3 ? BigInt(position.stakes[phase.result - 1].toString()) : 0n;
 
@@ -97,14 +98,15 @@ export default function MarketDetail({ address: marketAddress, onClose, onGoCrea
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><span className={`badge ${phaseTone(phase.key)}`}>{phase.label}</span>{judge && <span className="badge">You're a judge</span>}</div>
           <button className="close" onClick={onClose} aria-label="Close">×</button>
         </div>
-        <h2>{market.question || 'Question unavailable'}</h2>
-        {!market.question ? <p className="hint">The question text is unavailable. Sign in to its group or ask the creator for the market details before betting.</p> : market.rules ? <p className="rules">{market.rules}</p> : <p className="hint">No additional rules are available for this market.</p>}
+        <h2>{marketLabel(market)}</h2>
+        {!market.question ? <p className="hint">{address ? "This market isn't linked to any of your groups, so its question can't be shown." : 'The question text is unavailable. Sign in to its group or ask the creator for the market details before betting.'}</p> : market.rules ? <p className="rules">{market.rules}</p> : <p className="hint">No additional rules are available for this market.</p>}
 
-        <div className="timeline" aria-label="Market progress">{STEPS.map((s, i) => <div key={s} className={`step ${i < idx ? 'done' : i === idx ? 'now' : ''}`}>{s}</div>)}</div>
+        <div className="timeline" aria-label="Market progress">{STEPS.map((s, i) => <div key={s} className={`step ${i < idx ? 'done' : i === idx ? 'now' : ''}`} title={STEP_HELP[i]}>{s}</div>)}</div>
+        {STEP_HELP[idx] && <p className="hint">{STEPS[idx]}: {STEP_HELP[idx]}</p>}
         {phase.nextDeadline && <p className="hint">Next deadline: <b><Countdown phase={phase} now={now} /></b> · {new Date(phase.nextDeadline * 1000).toLocaleString()}</p>}
 
         {odds.total === 0n ? <p className="hint">No bets yet. Odds appear after the first bet.</p> : <div className="odds"><span className="yes">YES {odds.yes}%</span><span className="no">NO {odds.no}%</span></div>}
-        <div className={`bar ${odds.total === 0n ? 'idle' : ''}`} style={{ marginTop: 8 }}>{odds.total !== 0n && <i style={{ width: `${odds.yes}%` }} />}</div>
+        {odds.total !== 0n && <div className="bar" style={{ marginTop: 8 }}><i style={{ width: `${odds.yes}%` }} /></div>}
         <div className="kv">
           <div><small>YES pool</small><b>{fmtMarco(account.pools[0])} MARCO</b></div>
           <div><small>NO pool</small><b>{fmtMarco(account.pools[1])} MARCO</b></div>

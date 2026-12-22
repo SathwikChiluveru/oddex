@@ -23,12 +23,12 @@ export default function Exchange() {
   const typed = Number(amount);
   const decimals = (amount.split('.')[1] || '').length;
   const precisionError = decimals > (buying ? 9 : 6);
-  const valid = /^\d*\.?\d+$/.test(amount) && typed > 0 && !precisionError;
+  const valid = /^\d+(\.\d+)?$/.test(amount) && typed > 0 && !precisionError;
   const receive = valid ? (buying ? typed * RATE : typed / RATE) : 0;
   const balance = buying ? sol : marco === null ? null : Number(marco);
   const maxAmount = balance === null ? 0 : buying ? Math.max(0, balance - FEE_BUFFER) : balance;
   const insufficient = valid && balance !== null && typed > (buying ? balance - FEE_BUFFER : balance);
-  const invalidSellStep = !buying && valid && parseUnits(amount, 6) % 10n !== 0n;
+  const invalidSellStep = !buying && valid && (() => { try { return parseUnits(amount, 6) % 10n !== 0n; } catch { return false; } })();
   const malformed = amount !== '' && !/^\d*\.?\d*$/.test(amount);
   const amountError = malformed ? 'Enter a number with only one decimal point.' : precisionError ? `Use at most ${buying ? 9 : 6} decimal places.` : invalidSellStep ? 'Sell in steps of 0.00001 MARCO.' : insufficient ? `Your ${buying ? 'SOL' : 'MARCO'} balance is too low for this amount.` : '';
 
@@ -113,7 +113,7 @@ export default function Exchange() {
       <div className="field">
         <span className="field-top"><span>You pay</span><span>Balance: {balance === null ? '—' : fmt(balance, buying ? 4 : 5)} {payUnit}</span></span>
         <span className="field-row">
-          <input disabled={busy} inputMode="decimal" placeholder="0.00" value={amount} aria-label="Amount to pay" aria-invalid={Boolean(amountError)} aria-describedby={amountError ? 'amount-error' : undefined} onChange={e => { setAmount(e.target.value.replace(/[^0-9.]/g, '')); setStatus(null); }} />
+          <input disabled={busy} maxLength={14} inputMode="decimal" placeholder="0.00" value={amount} aria-label="Amount to pay" aria-invalid={Boolean(amountError)} aria-describedby={amountError ? 'amount-error' : undefined} onChange={e => { setAmount(e.target.value.replace(/[^0-9.]/g, '').replace(/^\./, '0.')); setStatus(null); }} />
           {address && <button disabled={busy} type="button" className="max" onClick={() => setAmount(String(Math.floor(maxAmount * 1e5) / 1e5))}>MAX</button>}
           <strong>{payUnit}</strong>
         </span>
@@ -124,7 +124,7 @@ export default function Exchange() {
 
       <div className="field">
         <span className="field-top"><span>You receive</span><span>{buying ? `Balance: ${marco === null ? '—' : fmt(marco, 5)} MARCO` : ''}</span></span>
-        <span className="field-row"><output aria-label="Amount to receive">{receive ? fmt(receive, buying ? 6 : 9) : '0.00'}</output><strong>{getUnit}</strong></span>
+        <span className="field-row"><output aria-label="Amount to receive">{receive && !invalidSellStep ? fmt(receive, buying ? 6 : 9) : '0.00'}</output><strong>{getUnit}</strong></span>
       </div>
 
       <dl className="quote">

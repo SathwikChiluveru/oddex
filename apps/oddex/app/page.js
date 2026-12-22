@@ -94,6 +94,7 @@ export default function Home() {
         <header className="topbar">
           <a className="mobile-logo" href="#discover">odd<i>ex.</i></a>
           <span className="tb-spacer" />
+          <span className="net net-mob">DEVNET</span>
           <div className="tb-mob"><WalletMenu address={address} marcoText={marco === null ? '…' : Number(marco).toLocaleString('en-US', { maximumFractionDigits: 2 })} supabase={supabase} session={session} signIn={signIn} signOut={signOut} disconnect={disconnect} connect={connect} /></div>
           <span className="net tb-desk">DEVNET</span>
           {address && <span className="bal tb-desk" title="Your MARCO balance">{marco === null ? '…' : Number(marco).toLocaleString('en-US', { maximumFractionDigits: 2 })} <small>MARCO</small></span>}

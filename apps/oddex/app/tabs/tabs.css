@@ -1,6 +1,6 @@
 /* Styles for the Create, Judge and Groups tabs. Tokens come from globals.css; fallbacks keep the views usable on their own. */
 .tb-wrap{--tb-bg:var(--bg,#111411);--tb-panel:var(--panel,#171c17);--tb-panel2:var(--panel2,#1d241d);--tb-line:var(--line,#2a302a);--tb-text:var(--text,#edf2e8);--tb-muted:var(--muted,#a3ad9e);--tb-accent:var(--accent,#baff64);--tb-ink:var(--accent-ink,#16210d);--tb-bad:var(--bad,#ff7b72);--tb-good:var(--good,#6be39a);--tb-warn:var(--warn,#ffd166);color:var(--tb-text);display:grid;gap:20px;max-width:980px}
-.tb-wrap h2,.tb-wrap h3,.tb-wrap h4{font-family:'Space Grotesk',sans-serif;letter-spacing:-.02em;margin:0}
+.tb-wrap h2,.tb-wrap h3,.tb-wrap h4{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.02em;margin:0}
 .tb-wrap p{color:var(--tb-muted);line-height:1.55;margin:0}
 .tb-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-end}
 .tb-head h1{font-size:clamp(26px,3.4vw,36px)}
@@ -42,7 +42,7 @@
 .tb-chips{display:flex;flex-wrap:wrap;gap:8px}
 .tb-chip{border:1px solid var(--tb-line);background:transparent;color:var(--tb-muted);padding:8px 14px;border-radius:999px;font:600 13px 'DM Sans',sans-serif;cursor:pointer}
 .tb-chip[aria-pressed="true"]{background:var(--tb-accent);color:var(--tb-ink);border-color:var(--tb-accent)}
-.tb-badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 9px;border-radius:999px;background:var(--tb-panel2);border:1px solid var(--tb-line);color:var(--tb-muted)}
+.tb-badge{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 9px;border-radius:999px;background:var(--tb-panel2);border:1px solid var(--tb-line);color:var(--tb-muted)}
 .tb-badge.ok{color:var(--tb-good);border-color:#2f5a42}.tb-badge.warn{color:var(--tb-warn);border-color:#5a4a22}.tb-badge.bad{color:var(--tb-bad);border-color:#5a2c2c}.tb-badge.accent{color:var(--tb-ink);background:var(--tb-accent);border-color:var(--tb-accent)}
 
 /* stepper */

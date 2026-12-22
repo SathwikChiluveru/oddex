@@ -130,6 +130,11 @@ export function fmtCountdown(seconds) {
   if (m) return `${m}m`;
   return `${Math.max(1, Math.floor(seconds))}s`;
 }
+export const marketLabel = market => {
+  if (market?.question) return market.question;
+  const a = String(market?.address ?? '');
+  return `Market ${a.slice(0, 4)}…${a.slice(-4)} (no question text)`;
+};
 export const fallbackQuestion = hash => `Question #${hashHex(Uint8Array.from(hash)).slice(0, 8)}`;
 
 // Byte offset of Market.mint inside the account (8-byte discriminator + creator pubkey), from the IDL.
