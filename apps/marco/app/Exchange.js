@@ -126,6 +126,7 @@ export default function Exchange() {
         <div><dt>Network fee</dt><dd>Varies · paid in SOL</dd></div>
       </dl>
 
+      {!address && <p className="setup-hint">New? Set Phantom to Devnet and get test SOL.</p>}
       <button type="button" className="cta" disabled={disabled} onClick={action}>{label}</button>
 
       <div aria-live="polite">

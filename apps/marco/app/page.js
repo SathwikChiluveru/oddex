@@ -9,12 +9,11 @@ export default function Home() {
         <div className="hero-copy">
           <p className="eyebrow">THE CURRENCY OF YOUR CIRCLE ✳ LIVE ON SOLANA DEVNET</p>
           <h1>IN MARCO<br /><em>WE TRUST.</em></h1>
-          <p className="lede">A little currency for big predictions. Swap SOL for MARCO in one click, then put it where your mouth is on Oddex.</p>
+          <p className="lede">A little currency for big predictions. Swap SOL for MARCO with your wallet, then put it where your mouth is on Oddex.</p>
           <div className="hero-actions">
             {ODDEX_URL && <a className="button" href={ODDEX_URL}>Open Oddex ↗</a>}
             <a className="textlink" href="#tokenomics">How it works ↓</a>
           </div>
-          <ul className="chips"><li>Fixed supply</li><li>0% fee</li><li>Reserve-backed redemption</li><li>On-chain exchange</li></ul>
         </div>
         <div className="hero-card" id="exchange"><Exchange /></div>
       </section>

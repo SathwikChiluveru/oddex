@@ -50,6 +50,7 @@ h1{font-size:clamp(52px,7.4vw,104px);line-height:.95;margin:22px 0}
 .status{margin:14px 0 0;padding:12px 14px;border-radius:12px;font-size:14px;line-height:1.5}
 .status.ok{background:#e4f3e9;color:var(--good)}.status.error{background:#f8e5e3;color:var(--bad)}
 .status a{font-weight:700;text-decoration:underline;white-space:nowrap}
+.setup-hint{margin:0 0 10px;font-size:13px;line-height:1.45;color:var(--muted)}
 .swap-help{margin-top:16px;border-top:1px solid var(--line);padding-top:14px;font-size:14px;line-height:1.6;color:var(--ink)}
 .swap-help summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px}.swap-help summary::before{content:'+';font-size:20px}.swap-help[open] summary::before{content:'−'}
 .swap-help ol{padding-left:20px;margin:8px 0}.swap-help li+li{margin-top:8px}.swap-help p{margin:10px 0 0}.swap-help a{text-decoration:underline;text-underline-offset:3px}
@@ -82,3 +83,4 @@ h1{font-size:clamp(52px,7.4vw,104px);line-height:.95;margin:22px 0}
 
 :focus-visible{outline:3px solid #9b6a16;outline-offset:3px} .field-row input:focus-visible{outline:2px solid #9b6a16;outline-offset:2px} ::selection{background:#d9c888;color:#173c2c} .fine{font-size:14px} .pill{color:#705419;font-size:12px} .field-top{font-size:13px} h1{font-size:clamp(48px,7.4vw,96px)}
 @media(max-width:560px){.hero{padding-top:24px;gap:24px}.hero h1{font-size:clamp(40px,11vw,52px);margin:12px 0}.hero .lede{font-size:16px;line-height:1.45;margin:0}.hero-actions{margin-top:16px}.hero .chips{margin-top:18px}.hero .chips li{font-size:12px;padding:5px 10px}}
+@media(max-width:560px){.hero{gap:16px;padding-top:16px}.hero .eyebrow,.hero .chips{display:none}.hero h1{font-size:40px;margin:0 0 8px}.hero-actions{margin-top:10px}.hero .lede{font-size:15px}.nav nav{gap:20px}}
