@@ -9,7 +9,7 @@ const {Keypair, PublicKey, Connection, SystemProgram, Transaction, sendAndConfir
 const {pathToFileURL} = require('node:url');
 
 const DEVNET = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
-const MINT = new PublicKey('3Lqtq7FyzWfnXXMrDkNMZi6GnizLre1D9HD2B61WfaeA');
+const MINT = new PublicKey('F9CTnb29Suq2U3rZspZX3NiMHgxYJHUpyMASszqTyaWn');
 const idlDir = process.env.IDL_DIR;
 const exIdl = JSON.parse(fs.readFileSync(path.join(idlDir, 'marco_exchange.json'), 'utf8'));
 const mkIdl = JSON.parse(fs.readFileSync(path.join(idlDir, 'oddex_markets.json'), 'utf8'));

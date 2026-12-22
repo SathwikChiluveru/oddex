@@ -39,7 +39,7 @@ test('amount conversion is strict', () => {
   assert.equal(fmtMarco(1234567890n), '1,234.56789'); assert.equal(fmtMarco('8000000'), '8'); assert.equal(fmtMarco(1n), '0.000001');
 });
 test('ataFor matches the SPL associated token address', () => {
-  const mint = '3Lqtq7FyzWfnXXMrDkNMZi6GnizLre1D9HD2B61WfaeA', owner = '5YHVPeuuLeetBoM4giUpVX7a6iT7BGcBMYQeqMmGefkW';
+  const mint = 'F9CTnb29Suq2U3rZspZX3NiMHgxYJHUpyMASszqTyaWn', owner = '5YHVPeuuLeetBoM4giUpVX7a6iT7BGcBMYQeqMmGefkW';
   const expected = PublicKey.findProgramAddressSync([new PublicKey(owner).toBuffer(), new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA').toBuffer(), new PublicKey(mint).toBuffer()], new PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'))[0];
   assert.equal(ataFor(mint, owner).toString(), expected.toString());
 });
