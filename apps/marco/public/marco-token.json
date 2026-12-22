@@ -1,0 +1,7 @@
+{
+  "name": "MARCO",
+  "symbol": "MARCO",
+  "description": "MARCO is a fixed-supply devnet test token for the Oddex friends-group prediction markets. Bought and sold against a SOL reserve at 10,000 MARCO per SOL with no fee. Test tokens only, no real value.",
+  "image": "https://marcocoin.vercel.app/marco-token.png",
+  "external_url": "https://marcocoin.vercel.app"
+}
