@@ -51,6 +51,7 @@ function Card({ item, address, now, onDone }) {
   const addr = m.address.toString();
   const [busy, setBusy] = useState('');
   const [banner, setBanner] = useState(null);
+  const [blindOk, setBlindOk] = useState(false); // judge confirms voting without seeing the question
   const [actedFor, setActedFor] = useState(''); // hide the buttons right after a successful action, before the next poll catches up
 
   async function run(kind, choice) {
@@ -76,9 +77,15 @@ function Card({ item, address, now, onDone }) {
       <p>{info.text}</p>
       <div className="tb-meta"><span>Pools: YES {unitsToMarco(m.account.pools[0])} · NO {unitsToMarco(m.account.pools[1])} MARCO</span><a className="tb-link" href={explorerAddr(addr)} target="_blank" rel="noreferrer">Explorer ↗</a></div>
       {info.action === 'accept' && actedFor !== 'accept' && <div className="tb-actions"><button type="button" className="tb-btn tb-btn-primary btn btn-primary" disabled={Boolean(busy)} onClick={() => run('accept')}>{busy ? 'Waiting for wallet…' : `Accept ${info.role.toLowerCase()} role`}</button></div>}
+      {(info.action === 'vote' || info.action === 'appealVote') && actedFor !== info.action && !m.question && (
+        <div className="tb-warn" role="alert">
+          <p>You can't see this market's question. Ask the creator for the text or to add you to their group before voting.</p>
+          <label className="tb-check"><input type="checkbox" checked={blindOk} onChange={e => setBlindOk(e.target.checked)} /> I know what this market asks</label>
+        </div>
+      )}
       {(info.action === 'vote' || info.action === 'appealVote') && actedFor !== info.action && (
         <div className="tb-actions" role="group" aria-label="Cast your vote">
-          {[[1, 'Vote YES'], [2, 'Vote NO'], [3, 'Vote INVALID']].map(([choice, label]) => <button type="button" key={choice} className={`tb-btn ${choice < 3 ? 'tb-btn-primary btn btn-primary' : ''}`} disabled={Boolean(busy)} onClick={() => run(info.action, choice)}>{busy === info.action + choice ? 'Waiting…' : label}</button>)}
+          {[[1, 'Vote YES'], [2, 'Vote NO'], [3, 'Vote INVALID']].map(([choice, label]) => <button type="button" key={choice} className={`tb-btn ${choice < 3 ? 'tb-btn-primary btn btn-primary' : ''}`} disabled={Boolean(busy) || (!m.question && !blindOk)} onClick={() => run(info.action, choice)}>{busy === info.action + choice ? 'Waiting…' : label}</button>)}
           <span className="tb-hint">INVALID refunds everyone. Votes cannot be changed.</span>
         </div>
       )}

@@ -60,6 +60,9 @@
 .tb-timeline li:not(:last-child)::after{content:'';position:absolute;left:8px;top:24px;bottom:-9px;width:2px;background:var(--tb-line)}
 .tb-timeline strong{font-size:14px}.tb-timeline small{display:block;color:var(--tb-muted);font-size:12.5px;margin-top:2px}.tb-timeline time{font-size:13px;color:var(--tb-text);white-space:nowrap}
 
+.tb-warn{border:1px solid var(--tb-line);border-left:3px solid #d9822b;border-radius:10px;padding:12px 14px;display:grid;gap:8px;font-size:14px}
+.tb-check{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600}
+.tb-check input{width:18px;height:18px}
 /* judge rows */
 .tb-judges{display:grid;gap:10px}
 .tb-judge-group{border:1px dashed var(--tb-line);border-radius:14px;padding:16px;display:grid;gap:12px}
@@ -126,3 +129,6 @@
   .tb-btn-sm,.tb-copy,.tb-link{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
   .tb-steps li span{display:none}.tb-steps li[aria-current="step"] span{display:inline}
 }
+
+.tb-group-req { gap: 10px; }
+.tb-group-actions { justify-content: flex-start; flex-wrap: wrap; gap: 8px; }

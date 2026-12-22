@@ -19,6 +19,8 @@ const JUDGE_SLOTS = [
   { group: 'appeal', index: 0, label: 'Appeal judge 1' }, { group: 'appeal', index: 1, label: 'Appeal judge 2' }, { group: 'appeal', index: 2, label: 'Appeal judge 3' },
 ];
 
+const WIZARD_KEY = 'oddex.createWizard.v1';
+const clearWizard = () => { try { window.sessionStorage.removeItem(WIZARD_KEY); } catch { /* ignore */ } };
 const pad = n => String(n).padStart(2, '0');
 const toLocalInput = sec => { const d = new Date(sec * 1000); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const validKey = text => { try { return new PublicKey(text.trim()).toBase58() === text.trim(); } catch { return false; } };
@@ -93,7 +95,7 @@ function MyMarkets({ onRecreate }) {
 }
 
 export default function CreateMarket() {
-  const { address, getClient, session } = useWallet();
+  const { address, getClient, session, signIn } = useWallet();
   const { reload } = useMarkets();
   const now = useNow();
   const [step, setStep] = useState(0);
@@ -112,6 +114,33 @@ export default function CreateMarket() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(null);
+  const [restored, setRestored] = useState(false);
+
+  // Persist the wizard (no keys or secrets) so switching tabs does not lose it.
+  useEffect(() => {
+    try {
+      const s = JSON.parse(window.sessionStorage.getItem(WIZARD_KEY) || 'null');
+      if (s && typeof s === 'object') {
+        if (Number.isInteger(s.step) && s.step >= 0 && s.step <= 3) setStep(s.step);
+        if (typeof s.question === 'string') setQuestion(s.question);
+        if (typeof s.rules === 'string') setRules(s.rules);
+        if (typeof s.stake === 'string') setStake(s.stake);
+        if (BETTING.some(b => b[0] === s.betting)) setBetting(s.betting);
+        if (typeof s.custom === 'string') setCustom(s.custom);
+        if (GAPS.some(g => g[0] === s.gap)) setGap(s.gap);
+        if (WINDOWS.some(w => w[0] === s.voting)) setVoting(s.voting);
+        if (WINDOWS.some(w => w[0] === s.challenge)) setChallenge(s.challenge);
+        if (WINDOWS.some(w => w[0] === s.appeal)) setAppeal(s.appeal);
+        if (Array.isArray(s.judges) && s.judges.length === 6 && s.judges.every(j => typeof j === 'string')) setJudges(s.judges);
+      }
+    } catch { /* ignore corrupt or unavailable storage */ }
+    setRestored(true);
+  }, []);
+
+  useEffect(() => {
+    if (!restored || done) return;
+    try { window.sessionStorage.setItem(WIZARD_KEY, JSON.stringify({ step, question, rules, stake, betting, custom, gap, voting, challenge, appeal, judges })); } catch { /* storage full or blocked */ }
+  }, [restored, done, step, question, rules, stake, betting, custom, gap, voting, challenge, appeal, judges]);
 
   const groupApi = useMemo(() => {
     if (!session?.access_token) return null;
@@ -168,13 +197,17 @@ export default function CreateMarket() {
       if (groupId && groupApi) {
         try { await groupApi.createMarketMetadata(groupId, session.user.id, q, r); saved = true; } catch { saved = false; }
       }
+      clearWizard();
       setDone({ market: market.toString(), signature, saved, groupName: groups.find(g => g.id === groupId)?.name });
       reload(); setTimeout(reload, 3000); setTimeout(reload, 9000); // RPC nodes can lag a moment behind a confirmed write
     } catch (e) { setError(friendlyError(e)); }
     finally { setBusy(false); }
   }
 
-  function reset() { setDone(null); setStep(0); setQuestion(''); setRules(''); setJudges(Array(6).fill('')); setError(''); }
+  function reset() { clearWizard(); setDone(null); setStep(0); setQuestion(''); setRules(''); setJudges(Array(6).fill('')); setError(''); }
+  function clearForm() {
+    reset(); setStake('25'); setBetting('1d'); setCustom(''); setGap('0'); setVoting('1h'); setChallenge('1h'); setAppeal('1h'); setGroupId('');
+  }
   function recreate(m) {
     reset(); setQuestion(m?.question || ''); setRules(m?.rules || '');
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -207,6 +240,13 @@ export default function CreateMarket() {
     );
   }
 
+  const needsGroup = !groupApi || groups.length === 0;
+  const groupActions = (
+    <div className="tb-actions tb-group-actions">
+      {!groupApi && <button type="button" className="tb-btn tb-btn-sm" onClick={() => signIn()}>Sign in</button>}
+      <button type="button" className="tb-btn tb-btn-sm" onClick={() => { window.location.hash = '#groups'; }}>Go to Groups</button>
+    </div>
+  );
   const stakeUnits = (() => { try { return marcoToUnits(stake); } catch { return null; } })();
   return (
     <div className="tb-wrap">
@@ -219,12 +259,19 @@ export default function CreateMarket() {
       <div className="tb-card tb-stack">
         {step === 0 && (
           <>
+            {needsGroup && (
+              <div className="tb-stack tb-group-req" role="note">
+                <Banner kind="warn">{!groupApi ? 'To create a market you need to sign in and belong to a group. The question text is saved to a group so its members can read it and bet.' : 'To create a market you need to create or join a group first. The question text is saved to a group so its members can read it and bet.'}</Banner>
+                {groupActions}
+              </div>
+            )}
             <label className="tb-field"><span>Question</span>
               <input className="tb-input input" maxLength={240} placeholder="e.g. Will we book the trip by June?" value={question} onChange={e => setQuestion(e.target.value)} aria-invalid={Boolean(question) && Boolean(questionError)} />
               <span className="tb-hint">Make it a clear YES or NO question. {question.length}/240</span></label>
             <label className="tb-field"><span>How is the winner decided?</span>
               <textarea className="tb-textarea" maxLength={5000} placeholder="e.g. YES if the trip is booked by June 30, per the group chat. Otherwise NO." value={rules} onChange={e => setRules(e.target.value)} />
               <span className="tb-hint">Judges use these rules to vote, so be specific.</span></label>
+            {Boolean(question || rules || judges.some(Boolean)) && <button type="button" className="tb-link" style={{ alignSelf: 'flex-start', background: 'none', border: 0, padding: 0, cursor: 'pointer' }} onClick={clearForm}>Clear form</button>}
           </>
         )}
 
@@ -302,7 +349,12 @@ export default function CreateMarket() {
                 </select>
                 <span className="tb-hint">The blockchain only stores a fingerprint of your question. Saving the text lets group members read it on the Discover tab.</span></label>
             )}
-            {!groupApi && <p className="tb-hint">Sign in and create or join a group before creating a market. Group members need the saved question text to place bets.</p>}
+            {needsGroup && (
+              <div className="tb-stack tb-group-req">
+                <p className="tb-hint">Sign in and create or join a group before creating a market. Group members need the saved question text to place bets.</p>
+                {groupActions}
+              </div>
+            )}
             {groupApi && !groupId && <p className="tb-hint">Select a group to make the question readable to its members.</p>}
             <p className="tb-hint">Signing creates the market and a small vault account on devnet. You need a little devnet SOL for fees and rent.</p>
             <Banner kind="err">{error}</Banner>
