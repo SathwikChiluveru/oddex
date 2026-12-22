@@ -1,5 +1,6 @@
 import Exchange from './Exchange';
 import Stats from './Stats';
+import MyNfts from './MyNfts';
 import { ODDEX_URL } from '../lib/oddex-url';
 
 export default function Home() {
@@ -36,6 +37,7 @@ export default function Home() {
         <p className="fine">Devnet tokens have no real value. The mint and freeze authorities are revoked, so supply can never change. Smart contracts can have bugs; these have not had an independent audit.</p>
       </section>
 
+      <section className="block nfts-block" id="nfts"><MyNfts /></section>
       <section className="block oddex" id="oddex">
         <div>
           <p className="eyebrow">MEET THE ECOSYSTEM</p>

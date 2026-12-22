@@ -105,3 +105,11 @@ h1{font-size:clamp(52px,7.4vw,104px);line-height:.95;margin:22px 0}
 .skip-link:focus{top:12px}
 .proof-row{display:none}
 @media(max-width:560px){.proof-row{display:block;margin:12px 0 0;font-size:11px;line-height:1.4;letter-spacing:.03em;font-weight:700;color:var(--ink);text-align:center;white-space:nowrap}}
+/* my nfts */
+.nfts-block{padding-top:24px}
+.nft-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin-top:32px}
+.nft-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0}
+.nft-card img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block}
+.nft-card h3{font-size:22px;margin:14px 0 4px}
+.nft-card p{margin:0;font-size:13px;overflow-wrap:anywhere}
+.nft-card a{display:inline-block;margin-top:10px;font-size:13px;font-weight:600;border-bottom:2px solid var(--gold)}
