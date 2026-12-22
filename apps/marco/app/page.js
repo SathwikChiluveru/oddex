@@ -11,21 +11,21 @@ export default function Home() {
           <h1>IN MARCO<br /><em>WE TRUST.</em></h1>
           <p className="lede">A little currency for big predictions. Swap SOL for MARCO with your wallet, then put it where your mouth is on Oddex.</p>
           <div className="hero-actions">
-            {ODDEX_URL && <a className="button" href={ODDEX_URL}>Open Oddex ↗</a>}
-            <a className="textlink" href="#tokenomics">How it works ↓</a>
+            {ODDEX_URL && <a className="button button-ghost" href={ODDEX_URL}>Open Oddex ↗</a>}
+            <a className="textlink" href="#how">How it works ↓</a>
           </div>
         </div>
         <div className="hero-card" id="exchange"><Exchange /></div>
       </section>
 
-      <section className="ticker" aria-hidden="true"><span>✳ GOOD FRIENDS</span><span>✳ BIG PREDICTIONS</span><span>✳ ONE MARCO</span><span>✳ NO BORING BETS</span></section>
+      <section className="ticker"><span>✳ MINT AUTHORITY REVOKED</span><span>✳ FIXED SUPPLY</span><span>✳ 0% EXCHANGE FEE</span><span>✳ REDEEM ANY TIME</span></section>
 
       <section className="block" id="tokenomics">
         <p className="eyebrow">TOKENOMICS</p>
         <h2>Simple by <em>design.</em></h2>
         <p className="lede">One million MARCO exist, ever. Nobody can mint more, and nobody runs the exchange. The rules live in a program on Solana and every number below is read straight from the chain.</p>
         <Stats />
-        <div className="steps">
+        <div className="steps" id="how">
           <div><b>1</b><h3>Swap</h3><p>Send SOL, get MARCO at a fixed 10,000 per SOL. The SOL stays in a reserve held by the program.</p></div>
           <div><b>2</b><h3>Play</h3><p>Use MARCO to bet on questions only your friends care about. Judges you choose settle each market.</p></div>
           <div><b>3</b><h3>Redeem</h3><p>Sell MARCO back at the same rate whenever you like, as long as the reserve holds the SOL.</p></div>
@@ -40,7 +40,7 @@ export default function Home() {
           <p className="lede">Will Marco be late? Will the trip actually happen? Oddex is the prediction market for the questions only your friends care about.</p>
           {ODDEX_URL ? <a className="button" href={ODDEX_URL}>Explore Oddex ↗</a> : <p className="fine">Oddex link is not configured for this deployment.</p>}
         </div>
-        <div className="mini-market" aria-hidden="true">
+        <div className="mini-market" role="img" aria-label="Example Oddex market: Will Marco be late to dinner? YES 67%, NO 33%">
           <small>FRIENDS ONLY ✳ EXAMPLE</small>
           <h3>Will Marco be late to dinner?</h3>
           <div className="meter"><i style={{ width: '67%' }} /></div>

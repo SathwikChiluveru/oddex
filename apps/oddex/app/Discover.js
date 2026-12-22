@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { useMarkets } from './Markets';
 import MarketCard, { titleOf } from './MarketCard';
 import { useWallet } from './Wallet';
+import { isJudge, oddsPct } from '../lib/chain.mjs';
 
 const FILTERS = [
   ['all', 'All', () => true],
@@ -14,47 +15,60 @@ const FILTERS = [
 
 export default function Discover({ onOpen, onCreate }) {
   const { markets, loading, error, reload, now } = useMarkets();
-  const { session, supabase, signIn } = useWallet();
+  const { session, supabase, signIn, address } = useWallet();
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
-  const [showUnavailable, setShowUnavailable] = useState(false);
-  const unavailableCount = markets.filter(m => !m.question).length;
+  const [showArchived, setShowArchived] = useState(false);
+  // Archived: resolved with no stake, or no question text, unless the user has a stake or role in it.
+  const isArchived = m => {
+    if (m.position || (address && (m.account.creator?.toString() === address || isJudge(m.account, address)))) return false;
+    return !m.question || (m.phase.key === 'resolved' && oddsPct(m.account).total === 0n);
+  };
+  const archivedCount = useMemo(() => markets.filter(isArchived).length, [markets, address]); // eslint-disable-line react-hooks/exhaustive-deps
+  const visible = useMemo(() => showArchived ? markets : markets.filter(m => !isArchived(m)), [markets, showArchived, address]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = useMemo(() => {
     const test = FILTERS.find(f => f[0] === filter)[2], q = query.trim().toLowerCase();
-    return markets.filter(m => (showUnavailable || m.question) && test(m) && (!q || titleOf(m).toLowerCase().includes(q) || m.address.toLowerCase().includes(q)));
-  }, [markets, filter, query, showUnavailable]);
+    return visible.filter(m => test(m) && (!q || titleOf(m).toLowerCase().includes(q) || m.address.toLowerCase().includes(q)));
+  }, [visible, filter, query]);
+  const onlyArchived = !loading && markets.length > 0 && archivedCount === markets.length && !showArchived;
   return (
     <>
       <div className="view-head">
-        <div><h2>Discover</h2><p>Live markets on Solana devnet. Pick a side, stake MARCO, and let your friends' judges settle it.</p></div>
-        <div className="discover-actions"><button className="btn btn-ghost" onClick={reload}>Refresh</button><button className="btn btn-primary" onClick={onCreate}>Create market</button></div>
+        <div><h1>Discover</h1><p>Live markets on Solana devnet. Pick a side, stake MARCO, and let your friends' judges settle it.</p></div>
+        <div className="discover-actions"><button className="btn btn-ghost" onClick={reload}>Refresh</button>{!onlyArchived && <button className="btn btn-primary" onClick={onCreate}>Create market</button>}</div>
       </div>
-      <details className="discover-help"><summary>How do markets settle?</summary><p>Friends selected as judges vote on the outcome. A market marked invalid refunds eligible bets. Question text may be unavailable for older test markets.</p></details>
-      {!loading && markets.some(m => !m.question) && !session && supabase && (
+      <details className="discover-help"><summary>How do markets settle?</summary><p>Friends selected as judges vote on the outcome. A market marked invalid refunds eligible bets. Archived markets are hidden by default but never deleted.</p></details>
+      {!loading && !onlyArchived && markets.some(m => !m.question) && !session && supabase && (
         <div className="notice" role="status">
           Some questions are only available to group members. Sign in to see questions shared with your groups; older test markets may still be unavailable.{' '}
           <button className="btn btn-ghost" onClick={signIn}>Sign in</button>
         </div>
       )}
       <div className="filters">
-        <div className="filter-options">{FILTERS.map(([id, label, test]) => <button key={id} className={`pill ${filter === id ? 'on' : ''}`} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label} {markets.length ? `· ${markets.filter(m => (showUnavailable || m.question) && test(m)).length}` : ''}</button>)}</div>
+        <div className="filter-options">{FILTERS.map(([id, label, test]) => <button key={id} className={`pill ${filter === id ? 'on' : ''}`} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label} {visible.length ? `· ${visible.filter(test).length}` : ''}</button>)}</div>
         <span className="filter-scroll-hint">Swipe to see all filters</span>
         <input className="input search" placeholder="Search questions…" aria-label="Search markets" value={query} onChange={e => setQuery(e.target.value)} />
       </div>
-      {unavailableCount > 0 && <div className="notice" role="status">{unavailableCount} {unavailableCount === 1 ? 'market has' : 'markets have'} no available question text. Filter counts include {showUnavailable ? 'all markets' : 'only markets with questions'}.{' '}<button className="btn btn-ghost" aria-pressed={showUnavailable} onClick={() => setShowUnavailable(value => !value)}>{showUnavailable ? 'Hide unavailable markets' : 'Show unavailable markets'}</button></div>}
+      {archivedCount > 0 && <div className="archive-bar"><button className="pill" aria-pressed={showArchived} onClick={() => setShowArchived(v => !v)}>{showArchived ? `Hide archived (${archivedCount})` : `Show archived (${archivedCount})`}</button><span>Archived: older test markets without question text, and resolved markets with no bets. Counts above include {showArchived ? 'archived markets' : 'only non-archived markets'}.</span></div>}
       {error && <div className="notice err" role="status">{error}</div>}
       {loading && !markets.length ? (
         <div className="grid">{[0, 1, 2].map(i => <div key={i} className="skeleton" style={{ height: 190 }} />)}</div>
       ) : error && !markets.length ? (
         <div className="empty"><h3>Markets unavailable</h3><p>We couldn’t load markets. Check your connection and try again.</p><button className="btn btn-primary" onClick={reload}>Try again</button></div>
+      ) : onlyArchived ? (
+        <div className="empty"><h3>No active markets yet</h3><p>{archivedCount} {archivedCount === 1 ? 'market is' : 'markets are'} archived or hidden{!session && supabase && markets.some(m => !m.question) ? '; sign in to see questions shared with your groups' : ''}. Start a fresh one for your friends.</p>
+          {!session && supabase && markets.some(m => !m.question)
+            ? <><button className="btn btn-primary" onClick={signIn}>Sign in</button><button className="link" onClick={onCreate}>or create a market</button></>
+            : <button className="btn btn-primary" onClick={onCreate}>Create a market</button>}
+        </div>
       ) : shown.length ? (
         <div className="grid">{shown.map(m => <MarketCard key={m.address} market={m} now={now} onOpen={onOpen} />)}</div>
       ) : (
         <div className="empty">
-          <h3>{filter === 'betting' && !query ? 'No markets open for bets' : !showUnavailable && markets.length > 0 && unavailableCount === markets.length && !query && filter === 'all' ? 'No questions available' : markets.length ? 'Nothing matches' : 'No markets yet'}</h3>
-          <p>{!showUnavailable && unavailableCount === markets.length && markets.length > 0 && !query && filter === 'all' ? 'Create a market for your friends, or show unavailable markets for their settlement details.' : filter === 'betting' && !query ? 'Start a new market for your friend group.' : markets.length ? 'Try another filter or search.' : 'Be the first: create a market for your friend group.'}</p>
+          <h3>{filter === 'betting' && !query ? 'No markets open for bets' : markets.length ? 'Nothing matches' : 'No markets yet'}</h3>
+          <p>{filter === 'betting' && !query ? 'Start a new market for your friend group.' : markets.length ? 'Try another filter or search.' : 'Be the first: create a market for your friend group.'}</p>
           {(query || filter !== 'all') && <button className="btn btn-ghost" onClick={() => { setFilter('all'); setQuery(''); }}>Clear filters and search</button>}
-          {(!markets.length || (filter === 'betting' && !query) || (!showUnavailable && unavailableCount === markets.length && !query && filter === 'all')) && <button className="btn btn-primary" onClick={onCreate}>Create a market</button>}
+          {(!markets.length || (filter === 'betting' && !query)) && <button className="btn btn-primary" onClick={onCreate}>Create a market</button>}
         </div>
       )}
     </>

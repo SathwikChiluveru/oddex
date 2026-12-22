@@ -91,14 +91,14 @@ export default function JudgePanel() {
   const { markets, loading, error, reload } = useMarkets();
   const now = useNow();
 
-  if (!address) return <div className="tb-wrap"><div className="tb-head"><h2>Judge</h2></div><ConnectPrompt title="Connect to see your judging duties" body="Markets where your wallet was named as a judge will appear here." /></div>;
+  if (!address) return <div className="tb-wrap"><div className="tb-head"><h1>Judge</h1></div><ConnectPrompt title="Connect to see your judging duties" body="Markets where your wallet was named as a judge will appear here." /></div>;
 
   const items = (markets || []).map(market => ({ market, info: describe(market.account, address, now) })).filter(x => x.info);
   const groups = [['action', 'Needs your action'], ['wait', 'Waiting'], ['done', 'Finished']].map(([state, title]) => ({ title, list: items.filter(x => x.info.state === state) })).filter(g => g.list.length);
 
   return (
     <div className="tb-wrap">
-      <div className="tb-head"><div><h2>Judge</h2><p>Friends trust you to settle questions fairly. Accept the role, then vote when the time comes.</p></div><button type="button" className="tb-btn tb-btn-sm" onClick={reload}>Refresh</button></div>
+      <div className="tb-head"><div><h1>Judge</h1><p>Friends trust you to settle questions fairly. Accept the role, then vote when the time comes.</p></div><button type="button" className="tb-btn tb-btn-sm" onClick={reload}>Refresh</button></div>
       {loading && !markets?.length ? <Skeleton rows={2} /> : error ? <Banner kind="err">Could not load markets. {friendlyError(error)}</Banner> : !items.length ? (
         <div className="tb-empty">
           <h3>You are not a judge on any market</h3>

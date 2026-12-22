@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useWallet, CONFIG } from './Wallet';
 import { useMarkets } from './Markets';
 import Discover from './Discover';
@@ -22,6 +22,34 @@ const TABS = [
 function parseHash() {
   const [tab, selected] = window.location.hash.replace('#', '').split('/');
   return { tab: TABS.some(t => t.id === tab) ? tab : 'discover', selected: selected || '' };
+}
+
+function WalletMenu({ address, marcoText, supabase, session, signIn, signOut, disconnect, connect }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = e => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const onKey = e => { if (e.key === 'Escape') { setOpen(false); ref.current?.querySelector('button')?.focus(); } };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+  if (!address) return <button className="btn btn-primary" onClick={connect}>Connect wallet</button>;
+  return (
+    <div className="wmenu" ref={ref}>
+      <button className="btn" aria-expanded={open} aria-haspopup="true" aria-controls="wallet-menu" onClick={() => setOpen(o => !o)}><i className="dot" />{shortAddr(address)}</button>
+      {open && (
+        <div className="wmenu-pop" id="wallet-menu">
+          <div className="wmenu-row"><small>Balance</small><b>{marcoText} MARCO</b></div>
+          {supabase && <div className="wmenu-row"><small>{session ? 'Signed in' : 'Not signed in'}</small>
+            {session ? <button className="chip on" onClick={() => { setOpen(false); signOut(); }}>Sign out</button> : <button className="chip" onClick={() => { setOpen(false); signIn(); }}>Sign in</button>}</div>}
+          <button className="btn wmenu-btn" onClick={() => { setOpen(false); disconnect(); }}>Disconnect</button>
+          <p className="wmenu-note">DEVNET: test tokens only.</p>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function Home() {
@@ -65,15 +93,16 @@ export default function Home() {
       <div className="main">
         <header className="topbar">
           <a className="mobile-logo" href="#discover">odd<i>ex.</i></a>
-          <h1>{current.title}</h1>
-          <span className="net">DEVNET</span>
-          {address && <span className="bal" title="Your MARCO balance">{marco === null ? '…' : Number(marco).toLocaleString('en-US', { maximumFractionDigits: 2 })} <small>MARCO</small></span>}
+          <span className="tb-spacer" />
+          <div className="tb-mob"><WalletMenu address={address} marcoText={marco === null ? '…' : Number(marco).toLocaleString('en-US', { maximumFractionDigits: 2 })} supabase={supabase} session={session} signIn={signIn} signOut={signOut} disconnect={disconnect} connect={connect} /></div>
+          <span className="net tb-desk">DEVNET</span>
+          {address && <span className="bal tb-desk" title="Your MARCO balance">{marco === null ? '…' : Number(marco).toLocaleString('en-US', { maximumFractionDigits: 2 })} <small>MARCO</small></span>}
           {supabase && (session
-            ? <button className="chip on" onClick={signOut} title="Sign out of your Oddex account"><i className="dot" />Signed in</button>
-            : <button className="chip" onClick={signIn} title="Sign in with your wallet to use friend groups"><i className="dot off" />Sign in</button>)}
+            ? <button className="chip on tb-desk" onClick={signOut} title="Sign out of your Oddex account"><i className="dot" />Signed in</button>
+            : <button className="chip tb-desk" onClick={signIn} title="Sign in with your wallet to use friend groups"><i className="dot off" />Sign in</button>)}
           {address
-            ? <button className="btn" onClick={disconnect} title="Disconnect wallet"><i className="dot" />{shortAddr(address)}</button>
-            : <button className="btn btn-primary" onClick={connect}>Connect wallet</button>}
+            ? <button className="btn tb-desk" onClick={disconnect} title="Disconnect wallet"><i className="dot" />{shortAddr(address)}</button>
+            : <button className="btn btn-primary tb-desk" onClick={connect}>Connect wallet</button>}
         </header>
         {notice && <div className="notice err banner" role="status">{notice} <button className="btn btn-ghost" style={{ padding: '2px 8px', marginLeft: 8 }} onClick={() => setNotice('')}>Dismiss</button></div>}
 

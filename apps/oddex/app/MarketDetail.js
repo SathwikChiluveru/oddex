@@ -104,7 +104,7 @@ export default function MarketDetail({ address: marketAddress, onClose, onGoCrea
         {phase.nextDeadline && <p className="hint">Next deadline: <b><Countdown phase={phase} now={now} /></b> · {new Date(phase.nextDeadline * 1000).toLocaleString()}</p>}
 
         {odds.total === 0n ? <p className="hint">No bets yet. Odds appear after the first bet.</p> : <div className="odds"><span className="yes">YES {odds.yes}%</span><span className="no">NO {odds.no}%</span></div>}
-        <div className={`bar ${odds.total === 0n ? 'idle' : ''}`} style={{ marginTop: 8 }}><i style={{ width: `${odds.yes}%` }} /></div>
+        <div className={`bar ${odds.total === 0n ? 'idle' : ''}`} style={{ marginTop: 8 }}>{odds.total !== 0n && <i style={{ width: `${odds.yes}%` }} />}</div>
         <div className="kv">
           <div><small>YES pool</small><b>{fmtMarco(account.pools[0])} MARCO</b></div>
           <div><small>NO pool</small><b>{fmtMarco(account.pools[1])} MARCO</b></div>

@@ -15,7 +15,7 @@ export default function Portfolio({ onOpen, onDiscover }) {
   const toClaim = mine.reduce((sum, m) => sum + claimable(m.account, m.position), 0n);
   return (
     <>
-      <div className="view-head"><div><h2>My Bets</h2><p>Every market where your wallet has a stake.</p></div></div>
+      <div className="view-head"><div><h1>My Bets</h1><p>Every market where your wallet has a stake.</p></div></div>
       {mine.length > 0 && <div className="kv" style={{ gridTemplateColumns: 'repeat(3,1fr)' }}><div><small>Markets</small><b>{mine.length}</b></div><div><small>Total staked</small><b>{fmtMarco(total)} MARCO</b></div><div><small>Ready to claim</small><b>{fmtMarco(toClaim)} MARCO</b></div></div>}
       <ResultNotice result={result} />
       {loading && !mine.length ? <div className="skeleton" style={{ height: 110 }} /> : !mine.length ? (

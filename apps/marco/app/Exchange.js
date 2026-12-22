@@ -118,7 +118,7 @@ export default function Exchange() {
           <strong>{payUnit}</strong>
         </span>
       </div>
-      {amountError && <p id="amount-error" className="status error" role="alert">{amountError}</p>}
+      <div className="field-error-slot">{amountError && <p id="amount-error" className="field-error" role="alert">{amountError}</p>}</div>
 
       <button disabled={busy} type="button" className="flip" onClick={flip} aria-label="Reverse direction">⇅</button>
 

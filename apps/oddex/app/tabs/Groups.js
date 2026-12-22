@@ -22,6 +22,7 @@ export default function Groups() {
   const [question, setQuestion] = useState('');
   const [rules, setRules] = useState('');
   const [busy, setBusy] = useState('');
+  const [panel, setPanel] = useState('desc');
 
   const userId = session?.user?.id;
   const api = useMemo(() => {
@@ -63,6 +64,7 @@ export default function Groups() {
 
   const group = groups.find(g => g.id === selected);
   const isOwner = group && group.owner_id === userId;
+  const activePanel = isOwner ? panel : 'desc';
   const incoming = invitations.filter(i => i.invited_user_id === userId && !i.accepted_at);
   const sent = invitations.filter(i => i.invited_by === userId && !i.accepted_at && (!selected || i.group_id === selected));
 
@@ -70,7 +72,7 @@ export default function Groups() {
   if (!session) {
     return (
       <div className="tb-wrap">
-        <div className="tb-head"><h2>Groups</h2></div>
+        <div className="tb-head"><h1>Groups</h1></div>
         <div className="tb-gate">
           <div className="tb-gate-icon" aria-hidden="true">✦</div>
           <h3>Your friends, your markets</h3>
@@ -87,7 +89,7 @@ export default function Groups() {
   return (
     <div className="tb-wrap">
       <div className="tb-head">
-        <div><h2>Groups</h2><p>Private spaces for you and your friends.</p></div>
+        <div><h1>Groups</h1><p>Private spaces for you and your friends.</p></div>
         <button type="button" className="tb-btn tb-btn-sm" onClick={() => signOut()}>Sign out</button>
       </div>
 
@@ -120,7 +122,8 @@ export default function Groups() {
             <form className="tb-card tb-stack" onSubmit={e => { e.preventDefault(); const name = newGroup.trim(); if (name) act('group', async () => { await api.createGroup(name, userId); setNewGroup(''); await refresh(); }, `Group “${name}” created.`); }}>
               <div className="tb-card-title"><h3>New group</h3></div>
               <label className="tb-field"><span>Group name</span><input className="tb-input input" required maxLength={80} placeholder="Weekend crew" value={newGroup} onChange={e => setNewGroup(e.target.value)} /></label>
-              <button type="submit" className="tb-btn tb-btn-primary btn btn-primary" disabled={busy === 'group' || !newGroup.trim()}>{busy === 'group' ? 'Creating…' : 'Create group'}</button>
+              <button type="submit" className="tb-btn tb-btn-primary btn btn-primary" disabled={busy === 'group' || !newGroup.trim()} aria-disabled={busy === 'group' || !newGroup.trim()} aria-describedby={!newGroup.trim() ? 'tb-group-why' : undefined}>{busy === 'group' ? 'Creating…' : 'Create group'}</button>
+              {!newGroup.trim() && <p id="tb-group-why" className="tb-note tb-hint">Enter a group name</p>}
             </form>
           </div>
 
@@ -131,21 +134,31 @@ export default function Groups() {
               <>
                 <div className="tb-card tb-stack">
                   <div className="tb-card-title"><h3>{group.name}</h3>{isOwner && <span className="tb-badge accent">You own this group</span>}</div>
-                  <h4>Market descriptions</h4>
+                  <div className="tb-seg" role="tablist" aria-label="Group sections" onKeyDown={e => { if (!isOwner || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return; e.preventDefault(); const next = activePanel === 'desc' ? 'invite' : 'desc'; setPanel(next); document.getElementById('grp-tab-' + next)?.focus(); }}>
+                    <button type="button" role="tab" id="grp-tab-desc" aria-selected={activePanel === 'desc'} aria-controls="grp-panel-desc" tabIndex={activePanel === 'desc' ? 0 : -1} className="tb-seg-btn" onClick={() => setPanel('desc')}>Descriptions</button>
+                    {isOwner && <button type="button" role="tab" id="grp-tab-invite" aria-selected={activePanel === 'invite'} aria-controls="grp-panel-invite" tabIndex={activePanel === 'invite' ? 0 : -1} className="tb-seg-btn" onClick={() => setPanel('invite')}>Invite</button>}
+                  </div>
+                  {activePanel === 'desc' && (
+                  <div className="tb-stack" role="tabpanel" id="grp-panel-desc" aria-labelledby="grp-tab-desc">
                   <p className="tb-hint">Descriptions are stored off-chain and only visible to group members. Saving one does not create a market; use the Create tab for that.</p>
-                  {descriptions.length === 0 ? <p>No descriptions yet.</p> : descriptions.map(d => (
-                    <div className="tb-desc" key={d.id}><strong>{d.question}</strong><p>{d.rules}</p><span className="tb-hint">{when(d.created_at)}</span></div>
-                  ))}
+                  <details className="tb-details">
+                    <summary>Saved descriptions ({descriptions.length})</summary>
+                    <div className="tb-stack">
+                      {descriptions.length === 0 ? <p>No descriptions yet.</p> : descriptions.map(d => (
+                        <div className="tb-desc" key={d.id}><strong>{d.question}</strong><p>{d.rules}</p><span className="tb-hint">{when(d.created_at)}</span></div>
+                      ))}
+                    </div>
+                  </details>
                   <form className="tb-stack" onSubmit={e => { e.preventDefault(); if (!question.trim() || !rules.trim()) return; act('desc', async () => { await api.createMarketMetadata(selected, userId, question.trim(), rules.trim()); setQuestion(''); setRules(''); setDescriptions(await api.listMarkets(selected)); }, 'Description saved to the group.'); }}>
                     <label className="tb-field"><span>Question</span><input className="tb-input input" required maxLength={240} placeholder="Will Marco be late to dinner?" value={question} onChange={e => setQuestion(e.target.value)} /></label>
                     <label className="tb-field"><span>Resolution rules</span><textarea className="tb-textarea" required maxLength={5000} placeholder="How should the judges decide?" value={rules} onChange={e => setRules(e.target.value)} /></label>
                     <div className="tb-actions"><button type="submit" className="tb-btn tb-btn-primary btn btn-primary" disabled={busy === 'desc' || !question.trim() || !rules.trim()}>{busy === 'desc' ? 'Saving…' : 'Save description'}</button></div>
                   </form>
-                </div>
+                  </div>
+                  )}
 
-                {isOwner && (
-                  <form className="tb-card tb-stack" onSubmit={e => { e.preventDefault(); const id = friendId.trim(); if (id) act('invite', async () => { await api.invite(selected, id, userId, new Date(Date.now() + 7 * 86400000).toISOString()); setFriendId(''); await refresh(); }, 'Invitation sent. It stays valid for 7 days.'); }}>
-                    <div className="tb-card-title"><h3>Invite a friend</h3></div>
+                {isOwner && activePanel === 'invite' && (
+                  <form className="tb-stack" role="tabpanel" id="grp-panel-invite" aria-labelledby="grp-tab-invite" onSubmit={e => { e.preventDefault(); const id = friendId.trim(); if (id) act('invite', async () => { await api.invite(selected, id, userId, new Date(Date.now() + 7 * 86400000).toISOString()); setFriendId(''); await refresh(); }, 'Invitation sent. It stays valid for 7 days.'); }}>
                     <label className="tb-field"><span>Friend’s account ID</span><input className="tb-input input" required spellCheck={false} placeholder="Paste the ID they copied from this tab" value={friendId} onChange={e => setFriendId(e.target.value)} /><span className="tb-hint">Ask your friend to sign in here and copy the account ID at the top of the page.</span></label>
                     <div className="tb-actions"><button type="submit" className="tb-btn tb-btn-primary btn btn-primary" disabled={busy === 'invite' || !friendId.trim()}>{busy === 'invite' ? 'Sending…' : 'Invite for 7 days'}</button></div>
                     {sent.length > 0 && (
@@ -159,6 +172,7 @@ export default function Groups() {
                     )}
                   </form>
                 )}
+                </div>
               </>
             )}
           </div>

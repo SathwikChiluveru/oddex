@@ -174,12 +174,12 @@ export default function CreateMarket() {
 
   function reset() { setDone(null); setStep(0); setQuestion(''); setRules(''); setJudges(Array(6).fill('')); setError(''); }
 
-  if (!address) return <div className="tb-wrap"><div className="tb-head"><h2>Create a market</h2></div><ConnectPrompt title="Connect to create a market" body="You will sign one transaction on devnet. It costs a small amount of devnet SOL for fees and account rent." /></div>;
+  if (!address) return <div className="tb-wrap"><div className="tb-head"><h1>Create</h1></div><ConnectPrompt title="Connect to create a market" body="You will sign one transaction on devnet. It costs a small amount of devnet SOL for fees and account rent." /></div>;
 
   if (done) {
     return (
       <div className="tb-wrap">
-        <div className="tb-head"><h2>Market created</h2></div>
+        <div className="tb-head"><h1>Market created</h1></div>
         <div className="tb-card tb-stack" role="status">
           <Banner kind="ok">Your draft market is on Solana devnet. It is not open for bets yet.</Banner>
           <dl className="tb-summary">
@@ -204,7 +204,7 @@ export default function CreateMarket() {
   const stakeUnits = (() => { try { return marcoToUnits(stake); } catch { return null; } })();
   return (
     <div className="tb-wrap">
-      <div className="tb-head"><div><h2>Create a market</h2><p>Ask a question, pick six judges, and let your friends bet on the answer.</p></div></div>
+      <div className="tb-head"><div><h1>Create</h1><p>Ask a question, pick six judges, and let your friends bet on the answer.</p></div></div>
 
       <ol className="tb-steps" aria-label="Progress">
         {STEPS.map((name, i) => <li key={name} className={i < step ? 'done' : ''} aria-current={i === step ? 'step' : undefined}><b>{i < step ? '✓' : i + 1}</b><span>{name}</span></li>)}
@@ -214,10 +214,10 @@ export default function CreateMarket() {
         {step === 0 && (
           <>
             <label className="tb-field"><span>Question</span>
-              <input className="tb-input input" maxLength={240} placeholder="Will Marco be late to dinner on Friday?" value={question} onChange={e => setQuestion(e.target.value)} aria-invalid={Boolean(question) && Boolean(questionError)} />
+              <input className="tb-input input" maxLength={240} placeholder="e.g. Will we book the trip by June?" value={question} onChange={e => setQuestion(e.target.value)} aria-invalid={Boolean(question) && Boolean(questionError)} />
               <span className="tb-hint">Make it a clear YES or NO question. {question.length}/240</span></label>
             <label className="tb-field"><span>How is the winner decided?</span>
-              <textarea className="tb-textarea" maxLength={5000} placeholder="YES if Marco arrives after 7:30 PM according to the group chat. Otherwise NO." value={rules} onChange={e => setRules(e.target.value)} />
+              <textarea className="tb-textarea" maxLength={5000} placeholder="e.g. YES if the trip is booked by June 30, per the group chat. Otherwise NO." value={rules} onChange={e => setRules(e.target.value)} />
               <span className="tb-hint">Judges use these rules to vote, so be specific.</span></label>
           </>
         )}
@@ -308,8 +308,9 @@ export default function CreateMarket() {
         <div className="tb-actions">
           {step > 0 && <button type="button" className="tb-btn" onClick={() => { setStep(step - 1); setError(''); }} disabled={busy}>Back</button>}
           <span className="tb-spacer" />
+          {step < 3 && stepError && <span id="tb-continue-why" className="tb-note tb-hint">{stepError}</span>}
           {step < 3
-            ? <button type="button" className="tb-btn tb-btn-primary btn btn-primary" disabled={Boolean(stepError)} onClick={() => setStep(step + 1)}>Continue</button>
+            ? <button type="button" className="tb-btn tb-btn-primary btn btn-primary" disabled={Boolean(stepError)} aria-disabled={Boolean(stepError)} aria-describedby={stepError ? 'tb-continue-why' : undefined} onClick={() => setStep(step + 1)}>Continue</button>
             : <button type="button" className="tb-btn tb-btn-primary btn btn-primary" disabled={busy || !groupApi || !groupId} onClick={submit}>{busy ? 'Waiting for wallet…' : 'Create market'}</button>}
         </div>
       </div>

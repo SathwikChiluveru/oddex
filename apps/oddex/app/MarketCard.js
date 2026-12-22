@@ -20,7 +20,8 @@ export default function MarketCard({ market, now, onOpen }) {
         {odds.total === 0n ? <div className="odds">No bets yet</div> : <><div className="odds"><span className="yes">YES {odds.yes}%</span><span className="no">NO {odds.no}%</span></div>
         <div className="bar" style={{ marginTop: 8 }}><i style={{ width: `${odds.yes}%` }} /></div></>}
       </div>
-      <div className="mc-foot"><span>{fmtMarco(odds.total)} MARCO pooled</span><Countdown phase={phase} now={now} /></div>
+      <div className="mc-foot"><span>{fmtMarco(odds.total)} MARCO pooled</span><span>{phase.key === 'betting' ? (phase.nextDeadline && phase.nextDeadline - now > 0 ? `Closes in ${fmtCountdown(phase.nextDeadline - now)}` : 'Betting closed') : <Countdown phase={phase} now={now} />}</span></div>
+      <div className="mc-action" aria-hidden="true">{phase.key === 'betting' ? 'Bet ›' : 'View ›'}</div>
     </button>
   );
 }
