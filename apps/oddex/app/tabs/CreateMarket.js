@@ -148,6 +148,7 @@ export default function CreateMarket() {
   function setJudge(i, value) { setJudges(list => list.map((x, j) => (j === i ? value : x))); }
 
   async function submit() {
+    if (!groupApi || !groupId || !session?.user?.id) { setError('Sign in and select a group so its members can read the question.'); return; }
     setBusy(true); setError('');
     try {
       const client = await getClient();
@@ -288,14 +289,15 @@ export default function CreateMarket() {
               <div><dt>Appeal judges</dt><dd>{judges.slice(3).map(shortAddr).join(', ')}</dd></div>
             </dl>
             {groupApi && (
-              <label className="tb-field"><span>Save the question for a group (optional)</span>
+              <label className="tb-field"><span>Save the question for a group</span>
                 <select className="tb-select" value={groupId} onChange={e => setGroupId(e.target.value)}>
-                  <option value="">Don’t save it to a group</option>
+                  <option value="">Select a group</option>
                   {groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
                 </select>
                 <span className="tb-hint">The blockchain only stores a fingerprint of your question. Saving the text lets group members read it on the Discover tab.</span></label>
             )}
-            {!groupApi && <p className="tb-hint">Tip: sign in on the Groups tab to save the question text where your friends can read it.</p>}
+            {!groupApi && <p className="tb-hint">Sign in and create or join a group before creating a market. Group members need the saved question text to place bets.</p>}
+            {groupApi && !groupId && <p className="tb-hint">Select a group to make the question readable to its members.</p>}
             <p className="tb-hint">Signing creates the market and a small vault account on devnet. You need a little devnet SOL for fees and rent.</p>
             <Banner kind="err">{error}</Banner>
           </>
@@ -308,7 +310,7 @@ export default function CreateMarket() {
           <span className="tb-spacer" />
           {step < 3
             ? <button type="button" className="tb-btn tb-btn-primary btn btn-primary" disabled={Boolean(stepError)} onClick={() => setStep(step + 1)}>Continue</button>
-            : <button type="button" className="tb-btn tb-btn-primary btn btn-primary" disabled={busy} onClick={submit}>{busy ? 'Waiting for wallet…' : 'Create market'}</button>}
+            : <button type="button" className="tb-btn tb-btn-primary btn btn-primary" disabled={busy || !groupApi || !groupId} onClick={submit}>{busy ? 'Waiting for wallet…' : 'Create market'}</button>}
         </div>
       </div>
 

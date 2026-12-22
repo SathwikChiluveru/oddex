@@ -118,14 +118,14 @@ export default function MarketDetail({ address: marketAddress, onClose, onGoCrea
             {!market.question ? <p className="hint">Betting is unavailable until the question can be displayed.</p> : judge ? <p className="hint">Judges can't bet on markets they judge.</p> : !address ? <button className="btn btn-primary btn-block" onClick={connect}>Connect wallet to bet</button> : (
               <>
                 <div className="side-toggle">
-                  <button className={`yes ${side === 0 ? 'on' : ''}`} aria-pressed={side === 0} onClick={() => setSide(0)}>YES</button>
-                  <button className={`no ${side === 1 ? 'on' : ''}`} aria-pressed={side === 1} onClick={() => setSide(1)}>NO</button>
+                  <button disabled={busy} className={`yes ${side === 0 ? 'on' : ''}`} aria-pressed={side === 0} onClick={() => setSide(0)}>YES</button>
+                  <button disabled={busy} className={`no ${side === 1 ? 'on' : ''}`} aria-pressed={side === 1} onClick={() => setSide(1)}>NO</button>
                 </div>
                 <div className="field"><label htmlFor="market-bet-amount">Amount (MARCO)</label>
-                  <span className="amount-row"><input id="market-bet-amount" className="input" inputMode="decimal" placeholder="0.00" value={amount} onChange={e => setAmount(e.target.value)} /><button type="button" className="max" onClick={() => setAmount(fmtMarco(maxBet, 6).replace(/,/g, ''))}>MAX</button></span>
+                  <span className="amount-row"><input id="market-bet-amount" className="input" inputMode="decimal" placeholder="0.00" value={amount} disabled={busy} aria-invalid={Boolean(amountError)} aria-describedby={amountError ? 'market-bet-error' : undefined} onChange={e => setAmount(e.target.value)} /><button type="button" className="max" disabled={busy} onClick={() => setAmount(fmtMarco(maxBet, 6).replace(/,/g, ''))}>MAX</button></span>
                 </div>
                 <p className="hint">Balance {marco === null ? '…' : marco} MARCO · {fmtMarco(remaining)} MARCO left under your cap{units > 0n && !amountError ? <> · If {side === 0 ? 'YES' : 'NO'} wins you'd get ≈ <b>{fmtMarco(estimatePayout(account, side, units))}</b> MARCO</> : null}</p>
-                {amountError && <p className="hint" style={{ color: 'var(--bad)' }}>{amountError}</p>}
+                {amountError && <p id="market-bet-error" role="alert" className="hint" style={{ color: 'var(--bad)' }}>{amountError}</p>}
                 {marco !== null && Number(marco) === 0 && <p className="hint">You have no MARCO yet. {CONFIG.marcoUrl ? <a style={{ color: 'var(--accent)', fontWeight: 700 }} href={CONFIG.marcoUrl}>Get MARCO ↗</a> : 'Ask your group where to get devnet MARCO.'}</p>}
                 <button className="btn btn-primary btn-block" disabled={busy || !amount || Boolean(amountError) || units === 0n} onClick={bet}>{busy ? 'Waiting for wallet…' : `Bet ${amount || ''} on ${side === 0 ? 'YES' : 'NO'}`}</button>
               </>

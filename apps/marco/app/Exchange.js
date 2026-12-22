@@ -15,6 +15,7 @@ export default function Exchange() {
   const [side, setSide] = useState('buy');
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState('');
   const [status, setStatus] = useState(null); // { kind: 'ok' | 'error', text, signature }
   const buying = side === 'buy';
   const configured = Boolean(PROGRAM_ID && MINT);
@@ -34,7 +35,7 @@ export default function Exchange() {
   function flip() { setSide(buying ? 'sell' : 'buy'); setAmount(''); setStatus(null); }
 
   async function submit() {
-    setBusy(true); setStatus(null);
+    setBusy(true); setPhase('Preparing transaction…'); setStatus(null);
     let signature;
     try {
       if (!provider) throw Error('Phantom was not found.');
@@ -66,8 +67,11 @@ export default function Exchange() {
       ] }));
       const latest = await connection.getLatestBlockhash('confirmed');
       tx.recentBlockhash = latest.blockhash; tx.feePayer = user;
+      setPhase('Approve in your wallet…');
       const signed = await provider.signTransaction(tx);
+      setPhase('Submitting transaction…');
       signature = await connection.sendRawTransaction(signed.serialize());
+      setPhase('Confirming on Solana…');
       const done = await connection.confirmTransaction({ ...latest, signature }, 'confirmed');
       if (done.value.err) {
         setStatus({ kind: 'error', text: 'The transaction failed on chain. Check the transaction details before trying again.', signature });
@@ -83,7 +87,7 @@ export default function Exchange() {
           ? 'Could not reach Solana devnet. Check your connection and try again.'
           : text;
       setStatus({ kind: 'error', text: signature ? 'Transaction submitted, but confirmation could not be verified. Check its status before trying again.' : friendly, signature });
-    } finally { setBusy(false); }
+    } finally { setBusy(false); setPhase(''); }
   }
 
   let label = buying ? 'Buy MARCO' : 'Sell MARCO', action = submit, disabled = busy;
@@ -93,7 +97,7 @@ export default function Exchange() {
   else if (!valid) { label = 'Enter an amount'; disabled = true; }
   else if (invalidSellStep) { label = 'Sell in steps of 0.00001 MARCO'; disabled = true; }
   else if (insufficient) { label = `Not enough ${buying ? 'SOL' : 'MARCO'}`; disabled = true; }
-  else if (busy) label = 'Waiting for wallet…';
+  else if (busy) label = phase;
 
   const payUnit = buying ? 'SOL' : 'MARCO', getUnit = buying ? 'MARCO' : 'SOL';
   return (
@@ -131,6 +135,7 @@ export default function Exchange() {
 
       {!address && <p className="setup-hint">New? Set Phantom to Devnet and get test SOL.</p>}
       <button type="button" className="cta" disabled={disabled} onClick={action}>{label}</button>
+      {busy && <p className="fine" role="status">{phase} Please keep this page open.</p>}
 
       <div aria-live="polite">
         {status && <p className={`status ${status.kind}`}>{status.text}{status.signature && <> <a href={`https://explorer.solana.com/tx/${status.signature}?cluster=devnet`} target="_blank" rel="noreferrer">View transaction ↗</a></>}</p>}
